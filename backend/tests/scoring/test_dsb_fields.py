@@ -550,8 +550,10 @@ def test_all_new_optional_fields_pass_the_strict_definition() -> None:
     assert form.competition_time_total_s == Decimal(4500)
     assert "Gemeinsame Wettkampfzeit aller Abschnitte: 75 min" in form.notes
     assert form.shootoff_until_place == 3
-    assert form.tie_breakers_evaluated == [*DSB_TIES, "zehntel_gesamt"]
-    assert form.tie_breakers_manual_from == "mouchen"
+    # Bei Zehntelwertung gibt es keine Innenzehner: Ab dort entscheidet ein Mensch (wie in der
+    # Rangliste), auch wenn spätere Kriterien rechenbar wären.
+    assert form.tie_breakers_evaluated == DSB_TIES[: DSB_TIES.index("innenzehner")]
+    assert form.tie_breakers_manual_from == "innenzehner"
     stance = section.series[0].position.stances[0]  # type: ignore[union-attr]
     assert (stance.haltung, stance.aufgelegt, stance.text) == (
         "sitzend",

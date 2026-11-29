@@ -86,3 +86,39 @@ async def test_preview_rejects_a_definition_that_cannot_be_scored(api: Api) -> N
     )
 
     assert response.status_code == 422
+
+
+async def test_form_says_up_front_what_the_server_cannot_decide(api: Api) -> None:
+    """1.31 schießt ganze Ringe auf eine Scheibe ohne Innenzehner: Zehntel für den Gleichstand
+    erfasst die Wertung nicht, also entscheidet ab dort ein Mensch – und der Hinweis zu den
+    freiwilligen Feldern nennt keine Innenzehner."""
+    tid, competition = await _auflage(api)
+    url = f"{API}/tournaments/{tid}/competitions/{competition['id']}/form"
+
+    form = (await api.client.get(url, params={"capture_mode": "series"})).json()
+
+    assert form["tie_breakers"][-1] == "zehntel_gesamt"
+    assert form["tie_breakers_manual_from"] == "zehntel_gesamt"
+    assert "zehntel_gesamt" not in form["tie_breakers_evaluated"]
+    notes = {item["kind"]: item["text"] for item in form["note_items"]}
+    assert notes["tie_break_manual"].startswith("Gleichstand (Plätze bis 6) ab „")
+    assert "Innenzehner" not in notes["tens_optional"]
+
+
+async def test_preview_names_shared_place_after_the_limit(api: Api) -> None:
+    tid, competition = await _auflage(api)
+    definition = copy.deepcopy(competition["definition"])
+    definition["scoring"]["gleichstand_danach"] = []
+
+    response = await api.client.post(
+        f"{API}/tournaments/{tid}/competitions/form-preview",
+        json={"definition": definition, "capture_mode": "shot"},
+    )
+
+    assert response.status_code == 200
+    form = response.json()
+    assert form["tie_breakers_after_items"] == []
+    notes = {item["kind"]: item["text"] for item in form["note_items"]}
+    assert notes["tie_shared_place"] == (
+        "Gleichstand ab Platz 7: gleicher Platz (die Wertung nennt dafür kein Kriterium)."
+    )
