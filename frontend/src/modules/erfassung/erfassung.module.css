@@ -920,9 +920,29 @@
   max-width: 520px;
 }
 
+/* Knopf statt Eingabefeld: Der gewählte Text bricht um, statt abgeschnitten zu werden. */
 .statusFeld {
+  height: auto;
   min-height: 56px;
+  padding-block: 8px;
   font-size: 15px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.statusOption {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.statusHaken {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
 }
 
 .felder {
@@ -1155,6 +1175,10 @@
   color: var(--sh-text-gedaempft);
 }
 
+.zusatzTeil {
+  white-space: nowrap;
+}
+
 .statusMarke {
   font-size: 13px;
   font-weight: 600;
@@ -1323,30 +1347,50 @@
   gap: 4px;
   padding: 10px 12px;
   border: 1px solid var(--sh-linie);
-  border-left-width: 3px;
   border-radius: var(--sh-radius-m);
   background: var(--sh-bg);
   font-size: 13px;
 }
 
-.verlaufEintrag[data-art="finalized"] {
-  border-left-color: var(--sh-akzent);
-}
-
-.verlaufEintrag[data-art="corrected"],
-.verlaufEintrag[data-art="reopened"] {
-  border-left-color: var(--sh-warn);
-}
-
-.verlaufEintrag[data-art="aborted"] {
-  border-left-color: var(--sh-krit);
-}
-
 .verlaufKopf {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
   gap: 4px 12px;
+}
+
+/* Art des Eintrags: Wort und Symbol tragen die Bedeutung, die Farbe unterstützt nur. */
+.verlaufArt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sh-text-weich);
+}
+
+.verlaufSymbol {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.verlaufArt[data-art="finalized"] {
+  color: var(--sh-akzent-text);
+}
+
+.verlaufArt[data-art="corrected"],
+.verlaufArt[data-art="reopened"] {
+  color: var(--sh-warn);
+}
+
+.verlaufArt[data-art="aborted"] {
+  color: var(--sh-krit);
+}
+
+.verlaufArt[data-art="abort_undone"] {
+  color: var(--sh-info);
 }
 
 .verlaufGrund {
@@ -1802,10 +1846,23 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Eine Zeile „SERIE 110,00 s · 60,00 + 50,00“, die Statusmarke darunter über die ganze Breite. */
   .serienWert {
-    grid-auto-flow: column;
-    justify-content: space-between;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
+    justify-content: flex-start;
+    gap: 4px 8px;
+    text-align: start;
+  }
+
+  .serienWert .zusatz {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+
+  .serienWert .statusMarke {
+    flex: 1 1 100%;
   }
 
   .gesamtHaupt strong {

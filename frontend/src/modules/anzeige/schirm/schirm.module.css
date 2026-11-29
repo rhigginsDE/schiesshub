@@ -646,18 +646,27 @@
   /* Ungefähre Breite einer Podeststufe: Schrift von Wert und Name passt sich ihr an, damit bei
      mehreren Klassen nebeneinander nichts überläuft oder mitten im Wort bricht. */
   --spalte: calc(
-    min(150cqmin, (100cqw - 6cqmin) * var(--anteil, 1) / var(--anzahl, 1)) /
-    3 -
+    min(var(--podest-max), (100cqw - 6cqmin) * var(--anteil, 1) / var(--anzahl, 1)) /
+    var(--stufen) -
     2.5cqmin
   );
+  --stufen: 3;
+  --podest-max: 150cqmin;
   width: 100%;
-  max-width: 150cqmin;
+  max-width: var(--podest-max);
   justify-self: center;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--stufen), minmax(0, 1fr));
   align-items: end;
   gap: 1.6cqmin;
+}
+
+/* Nur zwei Platzierte: zwei Stufen (2 links, 1 rechts) teilen sich die Breite, ohne leere dritte
+   Spalte. Etwas schmaler als drei Stufen, damit die Sockel nicht breiter als hoch wirken. */
+.podest[data-zwei] {
+  --stufen: 2;
+  --podest-max: 120cqmin;
 }
 
 .stufe {
@@ -1189,16 +1198,29 @@
   color: var(--sh-text-weich);
 }
 
-/* „Als Nächstes“: Kopf je Wettbewerb in Zeilenhöhe, damit das Blättern gleich hohe Zeilen misst.
-   Die erste Spalte beschriftet die Zahl darunter (Bahn oder Platz). */
+/* „Als Nächstes“: Köpfe und Zeilen teilen sich die Spalten der Liste (Subgrid). Die Zahlenspalte
+   ist so breit wie ihre breiteste Beschriftung („Schützenstand“); so stehen Beschriftung und
+   Zahlen in einer Flucht, und Wettbewerb, Namen und „weitere“ beginnen alle an derselben Kante. */
+.standBlock[data-art="naechste"] .bahnListe {
+  grid-template-columns: minmax(5.4cqmin, max-content) minmax(0, 1fr);
+  column-gap: 1.4cqmin;
+}
+
+.standBlock[data-art="naechste"] .bahn {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+/* Kopf je Wettbewerb in Zeilenhöhe, damit das Blättern gleich hohe Zeilen misst. Die erste
+   Spalte beschriftet die Zahl darunter (Schützenstand oder Platz), auf der Grundlinie der
+   unteren Titelzeile (Durchgang mit Uhrzeit bzw. „Reihenfolge“). */
 .naechsteKopf {
+  grid-column: 1 / -1;
   height: 6.6cqmin;
   display: grid;
-  /* Die Beschriftung der Zahlenspalte („Schützenstand“) ist breiter als die Zahl darunter:
-     Die Spalte wächst mit dem Wort, statt es über den Titel laufen zu lassen. */
-  grid-template-columns: minmax(5.4cqmin, max-content) minmax(0, 1fr);
-  align-items: end;
-  gap: 1.4cqmin;
+  grid-template-columns: subgrid;
+  align-content: end;
+  align-items: last baseline;
   padding: 0 1.6cqmin 0.8cqmin;
   border-bottom: 0.15cqmin solid var(--sh-linie);
 }
@@ -1234,11 +1256,13 @@
   color: var(--sh-text-weich);
 }
 
+/* Beginnt in der Namensspalte (siehe Subgrid oben) */
 .naechsteMehr {
+  grid-column: 2 / -1;
   height: 6.6cqmin;
   display: flex;
   align-items: center;
-  padding: 0 1.6cqmin 0 8.4cqmin;
+  padding: 0 1.6cqmin 0 0;
   font-size: 2cqmin;
   color: var(--sh-text-gedaempft);
 }
@@ -1516,7 +1540,11 @@
 
   .podest {
     /* Volle Breite je Klasse (untereinander, nicht nebeneinander) */
-    --spalte: calc(min(150cqmin, (100cqw - 6cqmin) * var(--anteil, 1)) / 3 - 2.5cqmin);
+    --spalte: calc(
+      min(var(--podest-max), (100cqw - 6cqmin) * var(--anteil, 1)) /
+      var(--stufen) -
+      2.5cqmin
+    );
   }
 
   /* Der Sockel endet unten mit einer Linie: der Boden des Podests, wo es nicht am Rand steht */

@@ -884,6 +884,11 @@ describe("Seriensumme aus Einzelwerten, Verlauf, Notizen", () => {
     expect(screen.getByText("– → 10 9")).toBeInTheDocument();
     expect(screen.getByText("Abbruch zurückgenommen")).toBeInTheDocument();
     expect(screen.getByText("Grund: Schütze schießt weiter")).toBeInTheDocument();
+    // Die Art steht als Wort mit Symbol am Eintrag, nicht nur als Farbe.
+    const verlauf = screen.getByRole("region", { name: /^Verlauf/ });
+    const erfasst = within(verlauf).getByText("Erfassung");
+    expect(erfasst).toHaveAttribute("data-art", "raw_set");
+    expect(erfasst.querySelector("svg")).not.toBeNull();
   });
 
   it("Gleichstand: fehlende Kriterien und Notizen in Worten des Servers, nach Art platziert", async () => {

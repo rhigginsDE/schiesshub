@@ -25,6 +25,7 @@ import {
   vorlagenAbfrage,
 } from "./abfragen";
 import {
+  bisBeiMehrtaegig,
   bisNachVon,
   heute,
   naechsterTermin,
@@ -281,7 +282,13 @@ function TerminFelder({
         size="md"
         label={t("anlegen.mehrtaegig")}
         checked={termin.mehrtaegig}
-        onChange={(e) => onAendern({ ...termin, mehrtaegig: e.currentTarget.checked })}
+        onChange={(e) => {
+          const mehrtaegig = e.currentTarget.checked;
+          // Eingeschaltet: „Datum bis“ steht auf dem Tag danach und wandert von dort mit.
+          const date_to = mehrtaegig ? bisBeiMehrtaegig(termin, bisEigen) : termin.date_to;
+          if (date_to !== termin.date_to) setBisEigen(false);
+          onAendern({ ...termin, mehrtaegig, date_to });
+        }}
       />
     </>
   );

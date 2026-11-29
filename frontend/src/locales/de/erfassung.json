@@ -394,7 +394,15 @@
     "unbekannt": "unbekannt",
     "grund": "Grund: {{grund}}",
     "weitere_one": "und {{count}} weitere Änderung",
-    "weitere_other": "und {{count}} weitere Änderungen"
+    "weitere_other": "und {{count}} weitere Änderungen",
+    "art": {
+      "raw_set": "Erfassung",
+      "finalized": "Abschluss",
+      "corrected": "Korrektur",
+      "reopened": "Wieder geöffnet",
+      "aborted": "Abbruch",
+      "abort_undone": "Abbruch zurückgenommen"
+    }
   },
   "wettbewerbe": {
     "titel": "Stand der Wettbewerbe",

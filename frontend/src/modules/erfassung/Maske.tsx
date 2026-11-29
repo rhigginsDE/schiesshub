@@ -1,6 +1,6 @@
-import { Select } from "@mantine/core";
+import { Combobox, InputBase, useCombobox } from "@mantine/core";
 import { Check, ChevronDown, ChevronUp, CircleAlert, Flag, TriangleAlert, X } from "lucide-react";
-import type { CSSProperties, MouseEvent } from "react";
+import { type CSSProperties, type MouseEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { PositionsAblauf } from "../../components/anschlag/PositionsAblauf";
 import type { Position } from "../../components/anschlag/typen";
@@ -263,25 +263,12 @@ function SerieKarte(props: SerieKarteProps) {
           <>
             <div className={s.felder}>
               {auswahl?.options && (
-                <Select
+                <StatusWahl
                   label={auswahl.label}
-                  // Im Feld nur der Kern („Zeitlimit erreicht“), sonst abgeschnitten; die Liste
-                  // und die Marke am Serienwert zeigen den vollen Text (QA KLEIN 10).
-                  data={auswahl.options.map((o) => ({
-                    value: o.key,
-                    label: kurzerStatus(o.label),
-                  }))}
-                  renderOption={({ option }) =>
-                    auswahl.options?.find((o) => o.key === option.value)?.label ?? option.label
-                  }
-                  value={option?.key ?? NORMAL}
-                  onChange={(wert) => wert && onStatus(abschnitt, serie, wert)}
-                  allowDeselect={false}
-                  disabled={!bearbeitbar}
-                  size="md"
-                  className={s.statusWahl}
-                  classNames={{ input: s.statusFeld, label: s.feldName }}
-                  comboboxProps={{ withinPortal: true }}
+                  optionen={auswahl.options}
+                  wert={option?.key ?? NORMAL}
+                  gesperrt={!bearbeitbar}
+                  onWahl={(wert) => onStatus(abschnitt, serie, wert)}
                 />
               )}
               {serie.fields
@@ -336,7 +323,17 @@ function SerieKarte(props: SerieKarteProps) {
         <span className="h-label">{t("serie.wert")}</span>
         <strong className="num">{anzeige.wert}</strong>
         {anzeige.einheit && <span className={s.einheit}>{anzeige.einheit}</span>}
-        {anzeige.zusatz && <span className={`${s.zusatz} num`}>{anzeige.zusatz}</span>}
+        {anzeige.zusatz && (
+          <span className={`${s.zusatz} num`}>
+            {/* Jeder Teil („60,00 + 50,00“) bleibt zusammen; umgebrochen wird nur zwischen Teilen. */}
+            {anzeige.zusatz.split(" · ").map((teil, i) => (
+              <span key={teil}>
+                {i > 0 && " · "}
+                <span className={s.zusatzTeil}>{teil}</span>
+              </span>
+            ))}
+          </span>
+        )}
         {statusText && <span className={s.statusMarke}>{statusText}</span>}
       </div>
     </article>
@@ -360,6 +357,85 @@ const ohneFokus = (ereignis: MouseEvent) => ereignis.preventDefault();
 /** Status ohne Erläuterung in Klammern: „Zeitlimit erreicht (Abbruch durch …)“ → „Zeitlimit erreicht“. */
 function kurzerStatus(text: string): string {
   return text.replace(/\s*\([^)]*\)\s*$/, "") || text;
+}
+
+/**
+ * Auswahl „Ablauf der Serie“. Ein Knopf statt eines Eingabefelds, damit der gewählte Text auf
+ * schmalen Bildschirmen umbricht statt abgeschnitten zu werden („Waffenstörung vor dem ersten
+ * Wertungsschuss“). Im Feld steht der Kern ohne Erläuterung in Klammern; die Liste und die Marke
+ * am Serienwert zeigen den vollen Text (QA KLEIN 10).
+ */
+function StatusWahl({
+  label,
+  optionen,
+  wert,
+  gesperrt,
+  onWahl,
+}: {
+  label: string;
+  optionen: readonly { key: string; label: string }[];
+  wert: string;
+  gesperrt: boolean;
+  onWahl: (wert: string) => void;
+}) {
+  const combobox = useCombobox({
+    onDropdownClose: () => combobox.resetSelectedOption(),
+    onDropdownOpen: () => combobox.updateSelectedOptionIndex("active"),
+  });
+  const knopf = useRef<HTMLButtonElement>(null);
+  const gewaehlt = optionen.find((o) => o.key === wert);
+  return (
+    <Combobox
+      store={combobox}
+      withinPortal
+      disabled={gesperrt}
+      onOptionSubmit={(neu) => {
+        combobox.closeDropdown();
+        // Fokus zurück an die Seite: Ziffern und Enter gehören wieder dem Terminal.
+        knopf.current?.blur();
+        if (neu !== wert) onWahl(neu);
+      }}
+    >
+      <Combobox.Target targetType="button" withExpandedAttribute>
+        <InputBase
+          ref={knopf}
+          component="button"
+          type="button"
+          pointer
+          label={label}
+          size="md"
+          disabled={gesperrt}
+          rightSection={<Combobox.Chevron />}
+          rightSectionPointerEvents="none"
+          onClick={() => combobox.toggleDropdown()}
+          className={s.statusWahl}
+          classNames={{ input: s.statusFeld, label: s.feldName }}
+        >
+          {gewaehlt ? kurzerStatus(gewaehlt.label) : null}
+        </InputBase>
+      </Combobox.Target>
+      <Combobox.Dropdown>
+        <Combobox.Options>
+          {optionen.map((o) => (
+            <Combobox.Option
+              key={o.key}
+              value={o.key}
+              active={o.key === wert}
+              aria-selected={o.key === wert}
+              className={s.statusOption}
+            >
+              {o.key === wert ? (
+                <Check aria-hidden className={s.statusHaken} />
+              ) : (
+                <span aria-hidden />
+              )}
+              <span>{o.label}</span>
+            </Combobox.Option>
+          ))}
+        </Combobox.Options>
+      </Combobox.Dropdown>
+    </Combobox>
+  );
 }
 
 function Feldknopf({

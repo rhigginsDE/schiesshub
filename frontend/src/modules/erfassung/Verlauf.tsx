@@ -1,6 +1,17 @@
 import { Collapse, Skeleton } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, History } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  CircleCheck,
+  CircleX,
+  History,
+  Keyboard,
+  LockOpen,
+  type LucideIcon,
+  PencilLine,
+  Undo2,
+} from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FehlerHinweis } from "../../components/FehlerHinweis";
@@ -69,6 +80,29 @@ export function Verlauf({ turnierId, startId, form, offen: anfangsOffen = false 
   );
 }
 
+/** Symbol je Art des Eintrags; die Art steht immer auch als Wort daneben, nie nur als Farbe. */
+const ART_SYMBOL: Record<VerlaufEintrag["type"], LucideIcon> = {
+  raw_set: Keyboard,
+  finalized: CircleCheck,
+  corrected: PencilLine,
+  reopened: LockOpen,
+  aborted: CircleX,
+  abort_undone: Undo2,
+};
+
+/** Art des Eintrags als kleines Wort mit Symbol („Korrektur“, „Abbruch“). */
+function VerlaufArt({ eintrag }: { eintrag: VerlaufEintrag }) {
+  const { t } = useTranslation("erfassung");
+  const Zeichen = ART_SYMBOL[eintrag.type] ?? History;
+  const wort = eintrag.type in ART_SYMBOL ? t(`verlauf.art.${eintrag.type}`) : eintrag.type_label;
+  return (
+    <span className={s.verlaufArt} data-art={eintrag.type}>
+      <Zeichen aria-hidden className={s.verlaufSymbol} />
+      {wort}
+    </span>
+  );
+}
+
 function VerlaufZeile({ eintrag, form }: { eintrag: VerlaufEintrag; form: Formular }) {
   const { t } = useTranslation("erfassung");
   const zeit = new Date(eintrag.created_at);
@@ -77,7 +111,7 @@ function VerlaufZeile({ eintrag, form }: { eintrag: VerlaufEintrag; form: Formul
   return (
     <li className={s.verlaufEintrag} data-art={eintrag.type}>
       <div className={s.verlaufKopf}>
-        <strong>{eintrag.type_label}</strong>
+        <VerlaufArt eintrag={eintrag} />
         <span className="num gedaempft">
           {formatDatum(zeit)} {formatUhrzeit(zeit)}
         </span>

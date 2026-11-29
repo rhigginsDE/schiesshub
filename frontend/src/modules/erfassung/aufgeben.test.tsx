@@ -613,14 +613,21 @@ describe("Offene Serien und fehlende Werte (Vorabauskunft)", () => {
     await screen.findByRole("heading", { name: "Markus Brandt" });
 
     const dialog = await aufgebenWaehlen(user);
-    expect(within(dialog).getByText("Serie 2 ist noch nicht fertig erfasst.")).toBeInTheDocument();
     expect(
       within(dialog).getByText(
         "Es fehlen noch: Serie 2 (Stehende Scheiben). Ohne diese Werte bleibt der Start ohne Platz.",
       ),
     ).toBeInTheDocument();
-    // Die Folge sagt der Text des Servers schon; kein zweites „ohne Platz“.
+    // Der Text des Servers nennt Serien und Folge schon: keine Kopfzeile, keine Liste, keine
+    // Sprungknöpfe, kein zweites „ohne Platz“ (Entscheidung 29.11.2026).
+    expect(within(dialog).queryByText(/noch nicht fertig erfasst/)).toBeNull();
+    expect(within(dialog).queryByText("Offene Serien")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: /^Zu Serie/ })).toBeNull();
     expect(within(dialog).queryByText(/Gibst du jetzt trotzdem auf/)).toBeNull();
+    // Der Nebenweg bleibt.
+    expect(
+      within(dialog).getByRole("button", { name: "Trotzdem aufgeben, ohne Platz" }),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Zum fehlenden Feld" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // Das aktive Feld: stehende Scheiben in Serie 2 (nicht die nicht gewertete Zeit).
@@ -762,6 +769,34 @@ describe("Aufgegeben ohne Platz", () => {
       }),
     );
     expect(aufrufe.some((a) => a.methode === "PUT")).toBe(false);
+  });
+
+  it("fehlende Werte: nur Text des Servers und die zwei Wege, ohne Liste der Serien", async () => {
+    const STATUS_OHNE_WERT: Rohwerte = {
+      sections: {
+        fallscheibe: {
+          series: [
+            { time_cs: 2000, standing: 0 },
+            { status: "aborted_by_shooter", time_cs: 1500 },
+          ],
+        },
+      },
+    };
+    routen(serverStand(STATUS_OHNE_WERT, { seq: 4, status: "aborted", abort_reason: "dnf" }));
+    anzeigen();
+    const hinweis = (await screen.findByText("Ohne Platz in der Rangliste")).closest("div");
+    if (!hinweis) throw new Error("Hinweis fehlt");
+    expect(
+      within(hinweis).getByText(
+        "Es fehlen noch: Serie 2 (Stehende Scheiben). Ohne diese Werte bleibt der Start ohne Platz.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(hinweis).queryByText("Offene Serien")).toBeNull();
+    expect(within(hinweis).queryByRole("button", { name: /^Zu Serie/ })).toBeNull();
+    expect(within(hinweis).getByRole("button", { name: "Werte nachtragen" })).toBeInTheDocument();
+    expect(
+      within(hinweis).getByRole("button", { name: "Abbruch zurücknehmen" }),
+    ).toBeInTheDocument();
   });
 
   it("nimmt den Abbruch mit Pflichtgrund zurück und sagt, was danach gilt", async () => {

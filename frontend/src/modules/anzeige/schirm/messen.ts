@@ -73,7 +73,12 @@ export function useGroesse<T extends HTMLElement>(): [
   return [ref, groesse];
 }
 
-function spaltenAus(stil: CSSStyleDeclaration): number {
+/**
+ * Spalten des Rasters. `data-zeilenraster`: Jede Zeile spannt über alle Spalten (Subgrid, z. B.
+ * „Als Nächstes“) – die Spalten teilen die Zeile, nicht die Liste; dann zählt eine.
+ */
+function spaltenAus(element: HTMLElement, stil: CSSStyleDeclaration): number {
+  if (element.dataset.zeilenraster !== undefined) return 1;
   const vorlage = stil.gridTemplateColumns;
   if (!vorlage || vorlage === "none") return 1;
   return Math.max(1, vorlage.split(" ").filter(Boolean).length);
@@ -120,7 +125,7 @@ export function useSeiten<T>(
       const stil = getComputedStyle(element);
       const abstand = Number.parseFloat(stil.rowGap) || 0;
       const zeilen = zeilenProSeite(element.clientHeight, zeile?.offsetHeight ?? 0, abstand);
-      const spalten = spaltenAus(stil);
+      const spalten = spaltenAus(element, stil);
       setMass((alt) =>
         alt.zeilen === zeilen && alt.spalten === spalten ? alt : { zeilen, spalten },
       );

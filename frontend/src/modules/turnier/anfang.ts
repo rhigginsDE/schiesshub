@@ -122,6 +122,21 @@ export function bisNachVon(
   return ausTagNummer(neu + Math.max(0, bis - von));
 }
 
+/**
+ * „Datum bis“, wenn jemand „mehrere Tage“ einschaltet: der Tag nach „Datum von“. Ein selbst
+ * gesetztes „Datum bis“ nach „Datum von“ bleibt (`bisEigen`); bei unvollständigem „Datum von“
+ * bleibt es ebenfalls, wie es ist.
+ */
+export function bisBeiMehrtaegig(
+  termin: { date_from: string; date_to: string },
+  bisEigen: boolean,
+): string {
+  const von = tagNummer(termin.date_from);
+  if (von === null) return termin.date_to;
+  if (bisEigen && termin.date_to && termin.date_to > termin.date_from) return termin.date_to;
+  return ausTagNummer(von + 1);
+}
+
 /** Turniere, die sich als Vorbild eignen: jüngstes zuerst, das Übungsturnier zuletzt. */
 export function vorbilder(turniere: readonly Turnier[]): Turnier[] {
   return [...turniere].sort(

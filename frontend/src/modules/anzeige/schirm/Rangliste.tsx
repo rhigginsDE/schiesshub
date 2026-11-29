@@ -543,7 +543,8 @@ function KlassenSieger({
         </h3>
       )}
       <div className={s.siegerInhalt}>
-        <div className={s.podest}>
+        {/* Zwei Platzierte: zwei Stufen über die Breite statt einer leeren dritten Spalte */}
+        <div className={s.podest} data-zwei={erste.length === 2 || undefined}>
           {podestReihenfolge(erste).map(({ eintrag, rang }) => (
             <PodestStufe key={eintrag.start_id} zeile={eintrag} rang={rang} einheit={einheit} />
           ))}

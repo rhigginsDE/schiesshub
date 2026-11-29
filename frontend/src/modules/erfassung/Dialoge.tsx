@@ -584,7 +584,10 @@ export function AufgebenHinweis({
   onZuSerie?: (pfad: string) => void;
 }) {
   const { t } = useTranslation("erfassung");
-  const serienListe = (
+  const fehlendeWerte = auskunft.reason_code === "missing_values";
+  // Fehlen nur Werte, nennt der Text des Servers die Serien schon: keine Liste, keine Sprungknöpfe
+  // (Entscheidung vom 29.11.2026); der Weg dahin ist „Zum fehlenden Feld“.
+  const serienListe = fehlendeWerte ? null : (
     <OffeneSerienListe
       auskunft={auskunft}
       mehrereAbschnitte={mehrereAbschnitte}
@@ -614,22 +617,23 @@ export function AufgebenHinweis({
     name,
     status: status ?? "",
   };
-  const fehlendeWerte = auskunft.reason_code === "missing_values";
   if ((auskunft.reason_code === "incomplete_series" || fehlendeWerte) && liste.length > 0) {
     return (
       <div className={s.banner} data-ton="warn" role="alert" data-offene-serien>
         <TriangleAlert aria-hidden />
         <div>
-          <strong>{t("abbruch.offen.titel", werte)}</strong>
-          <p>
-            {fehlendeWerte
-              ? auskunft.message_de
-              : status
-                ? t("abbruch.offen.text", werte)
-                : t("abbruch.offen.text_fertig", werte)}
-          </p>
-          {/* Bei fehlenden Werten sagt der Text des Servers die Folge schon selbst. */}
-          {!fehlendeWerte && <p className={s.klein}>{t("abbruch.offen.folge", werte)}</p>}
+          {/* Bei fehlenden Werten nennt der Text des Servers die Serien und die Folge selbst. */}
+          {fehlendeWerte ? (
+            <p>{auskunft.message_de}</p>
+          ) : (
+            <>
+              <strong>{t("abbruch.offen.titel", werte)}</strong>
+              <p>
+                {status ? t("abbruch.offen.text", werte) : t("abbruch.offen.text_fertig", werte)}
+              </p>
+              <p className={s.klein}>{t("abbruch.offen.folge", werte)}</p>
+            </>
+          )}
           {serienListe}
           {onTrotzdem && (
             <button
@@ -720,11 +724,14 @@ export function OhnePlatzHinweis({
       <div>
         <strong>{t("abbruch.ohne_platz.titel")}</strong>
         <p>{grund || t("abbruch.ohne_platz.ohne_grund", { name })}</p>
-        <OffeneSerienListe
-          auskunft={auskunft}
-          mehrereAbschnitte={mehrereAbschnitte}
-          onZuSerie={darf ? onZuSerie : undefined}
-        />
+        {/* Fehlen nur Werte, nennt der Text des Servers die Serien schon (Entscheidung 29.11.2026). */}
+        {auskunft.reason_code !== "missing_values" && (
+          <OffeneSerienListe
+            auskunft={auskunft}
+            mehrereAbschnitte={mehrereAbschnitte}
+            onZuSerie={darf ? onZuSerie : undefined}
+          />
+        )}
         {darf ? (
           <ul className={s.wege}>
             <li>

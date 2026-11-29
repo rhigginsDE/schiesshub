@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { bestimmeTurnier, sortiereTurniere } from "../../components/useAktivesTurnier";
 import { renderApp } from "../../test/app";
 import {
+  bisBeiMehrtaegig,
   bisNachVon,
   heute,
   hinweisKennung,
@@ -446,6 +447,54 @@ describe("Hilfen für den Anfang", () => {
     );
   });
 
+  it("„mehrere Tage“ belegt „Datum bis“ mit dem Tag nach „Datum von“ vor", () => {
+    expect(bisBeiMehrtaegig({ date_from: "2026-12-05", date_to: "" }, false)).toBe("2026-12-06");
+    expect(bisBeiMehrtaegig({ date_from: "2026-12-31", date_to: "" }, false)).toBe("2027-01-01");
+    // Nicht selbst gesetzt: immer der Tag danach, auch wenn noch ein alter Wert dasteht
+    expect(bisBeiMehrtaegig({ date_from: "2026-12-05", date_to: "2026-12-05" }, false)).toBe(
+      "2026-12-06",
+    );
+    // Selbst gesetzt und nach „Datum von“: bleibt; selbst gesetzt, aber davor: Tag danach
+    expect(bisBeiMehrtaegig({ date_from: "2026-12-05", date_to: "2026-12-08" }, true)).toBe(
+      "2026-12-08",
+    );
+    expect(bisBeiMehrtaegig({ date_from: "2026-12-05", date_to: "2026-12-01" }, true)).toBe(
+      "2026-12-06",
+    );
+    // „Datum von“ leer oder unvollständig: nichts vorbelegen
+    expect(bisBeiMehrtaegig({ date_from: "", date_to: "" }, false)).toBe("");
+  });
+
+  it("Anlegen: „mehrere Tage“ belegt „Datum bis“ vor, es wandert mit und lässt sich ändern", async () => {
+    const geschrieben = api({
+      "GET /tournaments": [beispielTurnier()],
+      "POST /tournaments": neuesTurnier("Frühjahrspokal"),
+      [`GET /tournaments/${NEU_ID}`]: neuesTurnier("Frühjahrspokal"),
+    });
+    renderApp("/turnier");
+    const dialog = await dialogOeffnen();
+    await userEvent.click(within(dialog).getByRole("button", { name: /Leer beginnen/ }));
+    await userEvent.type(within(dialog).getByLabelText(/Name/), "Frühjahrspokal");
+    fireEvent.change(within(dialog).getByLabelText(/Datum/), { target: { value: "2027-03-28" } });
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /mehrere Tage/ }));
+    const von = within(dialog).getByLabelText(/Datum von/) as HTMLInputElement;
+    const bis = within(dialog).getByLabelText(/Datum bis/) as HTMLInputElement;
+    expect(bis).toHaveValue("2027-03-29");
+    // „Datum von“ ändern: „Datum bis“ wandert mit
+    fireEvent.change(von, { target: { value: "2027-04-03" } });
+    expect(bis).toHaveValue("2027-04-04");
+    // Selbst ändern geht; danach bleibt es stehen
+    fireEvent.change(bis, { target: { value: "2027-04-05" } });
+    fireEvent.change(von, { target: { value: "2027-04-02" } });
+    expect(bis).toHaveValue("2027-04-05");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Anlegen und einrichten" }));
+    await waitFor(() => expect(geschrieben).toHaveLength(1));
+    expect(geschrieben[0]?.inhalt).toMatchObject({
+      date_from: "2027-04-02",
+      date_to: "2027-04-05",
+    });
+  });
+
   it("Anlegen: „Datum bis“ selbst gesetzt bleibt stehen, die Prüfung meldet die Reihenfolge", async () => {
     api({ "GET /tournaments": [beispielTurnier()] });
     renderApp("/turnier");
@@ -455,9 +504,11 @@ describe("Hilfen für den Anfang", () => {
     const von = within(dialog).getByLabelText(/Datum von/) as HTMLInputElement;
     const bis = within(dialog).getByLabelText(/Datum bis/) as HTMLInputElement;
     fireEvent.change(von, { target: { value: "2027-03-28" } });
-    fireEvent.change(bis, { target: { value: "2027-03-29" } });
-    fireEvent.change(von, { target: { value: "2027-04-02" } });
+    // Vorbelegt ist der Tag danach; selbst auf einen anderen Tag gesetzt
     expect(bis).toHaveValue("2027-03-29");
+    fireEvent.change(bis, { target: { value: "2027-03-30" } });
+    fireEvent.change(von, { target: { value: "2027-04-02" } });
+    expect(bis).toHaveValue("2027-03-30");
     expect(
       within(dialog).getByText("Das Enddatum liegt vor dem Anfangsdatum."),
     ).toBeInTheDocument();

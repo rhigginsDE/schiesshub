@@ -536,7 +536,8 @@ function AlsNaechstes({ stand, takt }: { stand: SzeneVon<"range">["range"]; takt
       {eintraege.length === 0 ? (
         <p className={s.leerText}>{t("schirm.stand.niemand")}</p>
       ) : (
-        <div ref={seiten.ref} className={s.bahnListe}>
+        // Zeilen und Köpfe teilen sich die Spalten der Liste (Subgrid): eine Spalte zum Blättern.
+        <div ref={seiten.ref} className={s.bahnListe} data-zeilenraster="">
           {seiten.eintraege.map((eintrag) => (
             <NaechsteZeile key={eintrag.schluessel} eintrag={eintrag} />
           ))}
