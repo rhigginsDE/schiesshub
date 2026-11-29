@@ -100,9 +100,10 @@ def _code(key: str, eintrag: StartrechtEintrag) -> str:
     return eintrag.kennziffer or key
 
 
-def _competition_label(key: str, eintrag: StartrechtEintrag) -> str:
+def _competition_label(key: str, eintrag: StartrechtEintrag, name: str | None) -> str:
+    """Wettbewerb im Meldungstext: der Name, den die Anmeldung zeigt, sonst der der Tabelle."""
     extra = f", {eintrag.meisterschaft}" if eintrag.meisterschaft else ""
-    return f"{eintrag.wettbewerb} ({_code(key, eintrag)}{extra})"
+    return f"{name or eintrag.wettbewerb} ({_code(key, eintrag)}{extra})"
 
 
 def _source(key: str, eintrag: StartrechtEintrag, table: StartRightsTable) -> str:
@@ -114,19 +115,23 @@ def _source(key: str, eintrag: StartrechtEintrag, table: StartRightsTable) -> st
 
 
 def _prefix(table: StartRightsTable) -> str:
-    stand = f" (Stand: {table.stand})" if table.stand else ""
-    return f"Laut DM-Tabelle des {table.federation}{stand}"
+    # Der Stand der Tabelle steht nur in der Fundstelle (`source`), damit die Meldung kurz bleibt.
+    return f"Laut DM-Tabelle des {table.federation}"
 
 
 def assess_entry(
-    key: str, eintrag: StartrechtEintrag, klasse: CatalogClass, table: StartRightsTable
+    key: str,
+    eintrag: StartrechtEintrag,
+    klasse: CatalogClass,
+    table: StartRightsTable,
+    competition_name: str | None = None,
 ) -> StartRightResult:
     """Startrecht einer Klasse in einem Eintrag der Tabelle (Schlüssel `key`, z. B. „1.10“)."""
     sets = _sets(eintrag)
     nummer = klasse.nummer
     prefix = _prefix(table)
     what = f"Klasse {klasse.label}"
-    where = _competition_label(key, eintrag)
+    where = _competition_label(key, eintrag, competition_name)
     source = _source(key, eintrag, table)
 
     # Gehört die Nummer im Eintrag zu einem anderen Satz, ist diese Klasse nicht gemeint.
@@ -183,13 +188,18 @@ def _schoolchildren_note(eintrag: StartrechtEintrag, nummer: str) -> str:
 
 
 def assess(
-    table: StartRightsTable | None, competition_code: str | None, klasse: CatalogClass | None
+    table: StartRightsTable | None,
+    competition_code: str | None,
+    klasse: CatalogClass | None,
+    competition_name: str | None = None,
 ) -> StartRightResult:
     """Startrecht einer Klasse in einem Wettbewerb (Kennziffer aus dem Katalog).
 
     Ein Wettbewerb kann mehrere Einträge haben (DSB „1.10“ und „para-1.10“, beide Kennziffer
     1.10); maßgeblich ist der, dessen Klassensätze die Klasse enthalten. Gehört die Klasse zu
     keinem davon, ist sie für diesen Wettbewerb in der Tabelle nicht ausgeschrieben.
+    `competition_name` ist der Name im Turnier; die Meldung nennt ihn statt des Tabellennamens,
+    der Tabelleneintrag steht in der Fundstelle.
     """
     if table is None or competition_code is None or klasse is None:
         return NO_STATEMENT
@@ -204,6 +214,6 @@ def assess(
     candidates.sort(key=lambda item: item[0] != competition_code)
     for key, eintrag in candidates:
         if klasse.satz in _sets(eintrag):
-            return assess_entry(key, eintrag, klasse, table)
+            return assess_entry(key, eintrag, klasse, table, competition_name)
     key, eintrag = candidates[0]
-    return assess_entry(key, eintrag, klasse, table)
+    return assess_entry(key, eintrag, klasse, table, competition_name)

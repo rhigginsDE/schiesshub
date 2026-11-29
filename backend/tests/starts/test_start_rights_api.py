@@ -16,7 +16,7 @@ from tests.conftest import REAL_CATALOG_DIR, running
 from tests.starts.conftest import Api
 
 STAND = "DM 2025–2028 (Sportschießen), DM 2026–2028 (Bogen)"
-PREFIX = f"Laut DM-Tabelle des DSB (Stand: {STAND})"
+PREFIX = "Laut DM-Tabelle des DSB"
 
 
 @pytest.fixture

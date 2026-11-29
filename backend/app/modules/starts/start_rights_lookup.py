@@ -67,4 +67,4 @@ class StartRightsLookup:
         if competition.catalog_federation is None or competition.catalog_code is None:
             return NO_STATEMENT
         table, classes = await self._federation(competition.catalog_federation)
-        return assess(table, competition.catalog_code, classes.get(klass.code))
+        return assess(table, competition.catalog_code, classes.get(klass.code), competition.name)

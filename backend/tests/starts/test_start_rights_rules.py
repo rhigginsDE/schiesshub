@@ -12,7 +12,7 @@ from app.modules.starts.start_rights import (
 from tests.conftest import REAL_CATALOG_DIR
 
 STAND = "DM 2025–2028 (Sportschießen), DM 2026–2028 (Bogen)"
-PREFIX = f"Laut DM-Tabelle des DSB (Stand: {STAND})"
+PREFIX = "Laut DM-Tabelle des DSB"
 
 
 @pytest.fixture(scope="module")
@@ -207,3 +207,19 @@ def test_every_entry_and_class_of_its_set_gives_a_result(catalog) -> None:
                 result = assess(table, eintrag.kennziffer or key, klasse)
                 assert result.status != "keine_angabe"
                 assert all(n.message_de.startswith(PREFIX) for n in result.notices)
+
+
+def test_message_uses_tournament_name_and_keeps_table_entry_in_source(catalog) -> None:
+    """Die Meldung nennt den Namen aus dem Turnier und keinen Stand; beides steht in der Quelle."""
+    table, classes = catalog
+    klasse = next(
+        k for k in classes.values() if assess(table, "1.30", k).status == "kein_startrecht"
+    )
+    notice = assess(table, "1.30", klasse, "Zimmerstutzen 15 m").notices[0]
+    assert notice.message_de == (
+        f"Laut DM-Tabelle des DSB hat Klasse {klasse.label} in Zimmerstutzen 15 m (1.30) "
+        "kein Startrecht."
+    )
+    assert STAND not in notice.message_de
+    assert STAND in notice.source
+    assert "Eintrag 1.30 „Zimmerstutzen“" in notice.source
