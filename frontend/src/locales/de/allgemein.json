@@ -62,5 +62,20 @@
       "titel": "Etwas ist schiefgegangen",
       "text": "Ein unerwarteter Fehler ist aufgetreten. Bitte die Seite neu laden."
     }
+  },
+  "liste": {
+    "suchen": "{{liste}} durchsuchen",
+    "suche_leeren": "Suche leeren",
+    "anzahl_one": "{{anzahl}} Eintrag",
+    "anzahl_other": "{{anzahl}} Einträge",
+    "anzahl_von": "{{anzahl}} von {{gesamt}}",
+    "treffer_ansage_one": "{{anzahl}} Treffer",
+    "treffer_ansage_other": "{{anzahl}} Treffer",
+    "keine_treffer": "Nichts gefunden für „{{text}}“.",
+    "keine_treffer_ansage": "Keine Treffer für {{text}}",
+    "sortiert_auf_one": "Sortiert nach {{spalte}}, aufsteigend, {{anzahl}} Eintrag",
+    "sortiert_auf_other": "Sortiert nach {{spalte}}, aufsteigend, {{anzahl}} Einträge",
+    "sortiert_ab_one": "Sortiert nach {{spalte}}, absteigend, {{anzahl}} Eintrag",
+    "sortiert_ab_other": "Sortiert nach {{spalte}}, absteigend, {{anzahl}} Einträge"
   }
 }

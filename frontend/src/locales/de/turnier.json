@@ -1,6 +1,10 @@
 {
   "titel": "Turnier",
   "zweck": "Turnier anlegen, Wettbewerbe aus dem Katalog wählen, Schießstände, Klassen und Startgeld festlegen.",
+  "app": {
+    "titel": "Turniere",
+    "zweck": "Turniere einrichten, Schützen anmelden, Ergebnisse erfassen und auswerten."
+  },
   "bereiche": "Bereiche",
   "aktion": {
     "abbrechen": "Abbrechen",
@@ -68,7 +72,11 @@
     "loeschen_text": "Das Turnier wird mit allen Schießständen, Klassen und Wettbewerben gelöscht. Das lässt sich nicht rückgängig machen.",
     "loeschen_knopf": "Turnier löschen",
     "kopieren": "Kopieren",
-    "kopieren_lang": "„{{name}}“ als Vorlage für ein neues Turnier nehmen"
+    "kopieren_lang": "„{{name}}“ als Vorlage für ein neues Turnier nehmen",
+    "spalte_name": "Turnier",
+    "spalte_datum": "Datum",
+    "spalte_status": "Status",
+    "loeschen_spalte": "Löschen"
   },
   "anlegen": {
     "titel": "Turnier anlegen",

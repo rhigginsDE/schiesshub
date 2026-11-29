@@ -1,0 +1,266 @@
+/*
+ * Liste (DESIGN.md → „Listen“). Breit: echte Tabelle, alle Spalten und Knopfplätze stehen
+ * untereinander. Schmal (Listenbreite unter 640 px, Containerabfrage): jede Zeile wird eine Karte.
+ */
+.liste {
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.werkzeuge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+}
+
+.suche {
+  flex: 0 1 360px;
+  min-width: min(100%, 240px);
+}
+
+.anzahl {
+  margin-left: auto;
+  padding-bottom: 10px;
+  font-size: var(--sh-fz-klein);
+}
+
+.rahmen {
+  min-width: 0;
+}
+
+.tabelle {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+/* Spaltenköpfe */
+.kopf th {
+  padding: 0 8px 8px;
+  border-bottom: 1px solid var(--sh-linie-stark);
+  font: 600 var(--sh-fz-label) / 1.2 var(--sh-font-text);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sh-text-gedaempft);
+  text-align: start;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.kopf th:first-child,
+.zeile td:first-child {
+  padding-left: 0;
+}
+
+.kopf th:last-child,
+.zeile td:last-child {
+  padding-right: 0;
+}
+
+.kopfText {
+  display: inline-block;
+  padding-block: 8px;
+}
+
+.sortKnopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--sh-radius-s);
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sortKnopf:hover {
+  color: var(--sh-text);
+  background: var(--sh-flaeche-2);
+}
+
+.sortKnopf:focus-visible {
+  outline: 2px solid var(--sh-fokus);
+  outline-offset: 1px;
+}
+
+.sortAktiv {
+  color: var(--sh-text);
+}
+
+.pfeil {
+  opacity: 0.55;
+}
+
+.sortAktiv .pfeil {
+  opacity: 1;
+  color: var(--sh-akzent-text);
+}
+
+@media (forced-colors: active) {
+  .sortAktiv .pfeil {
+    color: CanvasText;
+  }
+}
+
+.zahl {
+  text-align: end;
+}
+
+.kopf .zahl .sortKnopf {
+  flex-direction: row-reverse;
+}
+
+/* Zeilen */
+.zeile td {
+  padding: 12px 8px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.zeile + .zeile td,
+.tabelle .keineTreffer td {
+  border-top: 1px solid var(--sh-linie);
+}
+
+.zeile td.haupt {
+  width: 100%;
+  white-space: normal;
+}
+
+.tabelle .aktiv td {
+  background: var(--sh-akzent-flaeche);
+}
+
+.zellenTitel {
+  display: none;
+}
+
+.zellenInhalt {
+  display: contents;
+}
+
+/* Mehrere Chips in einer Spalte bleiben breit nebeneinander, statt die Zeile zu erhöhen. */
+.zeile td:not(.haupt) > .zellenInhalt > * {
+  flex-wrap: nowrap;
+}
+
+/* Knopfplätze: jeder Knopf füllt seine Spalte, so stehen die Kanten in allen Zeilen gleich. */
+.aktion {
+  width: 1%;
+}
+
+.zeile td.aktion {
+  padding-inline: 4px;
+}
+
+.aktion > * {
+  width: 100%;
+}
+
+.aktion > :global(.mantine-ActionIcon-root) {
+  width: auto;
+}
+
+.tabelle .keineTreffer td {
+  padding: 24px 0;
+  color: var(--sh-text-gedaempft);
+}
+
+.tabelle .keineTreffer td > * {
+  vertical-align: middle;
+}
+
+.tabelle .keineTreffer td > span {
+  margin: 0 12px 0 8px;
+}
+
+/* Schmal: Karten. Kopfzeile nur für Screenreader, Spaltenname steht in der Zelle. */
+@container (max-width: 640px) {
+  .tabelle,
+  .tabelle tbody {
+    display: block;
+  }
+
+  .kopf {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .zeile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 14px 0;
+  }
+
+  .zeile + .zeile {
+    border-top: 1px solid var(--sh-linie);
+  }
+
+  .zeile td,
+  .zeile td.aktion,
+  .zeile + .zeile td {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .zeile td.haupt {
+    flex-basis: 100%;
+  }
+
+  .zellenTitel {
+    display: inline;
+    font: 600 var(--sh-fz-label) / 1.2 var(--sh-font-text);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sh-text-gedaempft);
+  }
+
+  .zellenTitel::after {
+    content: ":";
+  }
+
+  /* Knöpfe in eine eigene Reihe unter den Angaben (Umbruch über ein leeres Element) */
+  .zeile td.aktion {
+    order: 1;
+  }
+
+  .zeile::after {
+    content: "";
+    order: 0;
+    flex-basis: 100%;
+    height: 0;
+  }
+
+  .aktion.leer {
+    display: none;
+  }
+
+  .aktion > * {
+    width: auto;
+  }
+
+  .tabelle .keineTreffer,
+  .tabelle .keineTreffer td {
+    display: block;
+  }
+}

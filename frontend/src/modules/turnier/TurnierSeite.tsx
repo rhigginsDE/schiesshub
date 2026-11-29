@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useDarf } from "../../app/berechtigungen";
 import { useBereiche } from "../../app/modul";
 import { Bestaetigung } from "../../components/Bestaetigung";
+import { type Aktion, DatenListe, LISTE_SUCHE_AB, type Spalte } from "../../components/DatenListe";
 import { Kachel, KachelRaster } from "../../components/Kachel";
 import { Fehlerzustand, Leerzustand } from "../../components/Zustand";
 import { turnierListeAbfrage, useTurnierLoeschen } from "./abfragen";
@@ -81,11 +82,7 @@ export function TurnierSeite({ station, icon: Icon }: TurnierSeiteProps) {
             <UebungStarten />
           </Leerzustand>
         ) : (
-          <ul className={s.turnierListe}>
-            {turniere.data.map((turnier) => (
-              <TurnierZeile key={turnier.id} turnier={turnier} />
-            ))}
-          </ul>
+          <TurnierListe turniere={turniere.data} />
         )}
       </section>
 
@@ -113,87 +110,149 @@ export function TurnierSeite({ station, icon: Icon }: TurnierSeiteProps) {
   );
 }
 
-function TurnierZeile({ turnier }: { turnier: Turnier }) {
+const STATUS_FOLGE: Record<Turnier["status"], number> = { draft: 0, active: 1, closed: 2 };
+
+/** Alle Turniere: sortierbar nach Name, Datum und Status, durchsuchbar ab einigen Einträgen. */
+function TurnierListe({ turniere }: { turniere: Turnier[] }) {
   const { t, i18n } = useTranslation("turnier");
   const navigate = useNavigate();
-  const loeschen = useTurnierLoeschen();
   const darfBearbeiten = useDarf("tournament.edit");
-  const [frage, setFrage] = useState(false);
-  const [kopieren, setKopieren] = useState(false);
-  const uebung = turnier.is_practice;
+  const vorlage = (turnier: Turnier) => t(`vorlage.${turnier.template}.name`);
+
+  const spalten: Spalte<Turnier>[] = [
+    {
+      id: "name",
+      titel: t("liste.spalte_name"),
+      haupt: true,
+      sortierWert: (turnier) => turnier.name,
+      suchText: (turnier) => `${turnier.name} ${turnier.organizer ?? ""} ${vorlage(turnier)}`,
+      inhalt: (turnier) => (
+        <span className={s.turnierText}>
+          <Link
+            to={EINRICHTEN_PFAD}
+            params={{ turnierId: turnier.id }}
+            search={{}}
+            className={s.turnierName}
+          >
+            {turnier.name}
+          </Link>
+          <span className="gedaempft">
+            {[turnier.organizer, vorlage(turnier)].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "datum",
+      titel: t("liste.spalte_datum"),
+      sortierWert: (turnier) => turnier.date_from,
+      suchText: (turnier) => zeitraum(turnier, i18n.language),
+      inhalt: (turnier) => <span className="num">{zeitraum(turnier, i18n.language)}</span>,
+    },
+    {
+      id: "status",
+      titel: t("liste.spalte_status"),
+      kartenTitel: false,
+      sortierWert: (turnier) => STATUS_FOLGE[turnier.status],
+      suchText: (turnier) =>
+        `${t(`status.${turnier.status}`)} ${turnier.is_practice ? t("uebung.kennzeichen") : ""}`,
+      inhalt: (turnier) => (
+        <span className={v.chips}>
+          <StatusChip status={turnier.status} />
+          {turnier.is_practice && <UebungChip />}
+        </span>
+      ),
+    },
+  ];
+
+  const aktionen: Aktion<Turnier>[] = [
+    {
+      id: "oeffnen",
+      titel: t("liste.oeffnen"),
+      inhalt: (turnier) => (
+        <Button
+          variant="default"
+          onClick={() =>
+            void navigate({ to: EINRICHTEN_PFAD, params: { turnierId: turnier.id }, search: {} })
+          }
+        >
+          {t("liste.oeffnen")}
+        </Button>
+      ),
+    },
+    {
+      id: "kopieren",
+      titel: t("liste.kopieren"),
+      inhalt: (turnier) => (darfBearbeiten ? <KopierenKnopf turnier={turnier} /> : null),
+    },
+    {
+      id: "status",
+      titel: t("status_wechsel.menue"),
+      inhalt: (turnier) =>
+        darfBearbeiten ? <StatusAktionen turnier={turnier} darstellung="menue" /> : null,
+    },
+    {
+      id: "loeschen",
+      titel: t("liste.loeschen_spalte"),
+      inhalt: (turnier) =>
+        darfBearbeiten && (turnier.status === "draft" || turnier.is_practice) ? (
+          <LoeschenKnopf turnier={turnier} />
+        ) : null,
+    },
+  ];
 
   return (
-    <li className={s.turnierZeile}>
-      <div className={s.turnierText}>
-        <Link
-          to={EINRICHTEN_PFAD}
-          params={{ turnierId: turnier.id }}
-          search={{}}
-          className={s.turnierName}
-        >
-          {turnier.name}
-        </Link>
-        <span className="gedaempft">
-          <span className="num">{zeitraum(turnier, i18n.language)}</span>
-          {turnier.organizer && ` · ${turnier.organizer}`}
-          {` · ${t(`vorlage.${turnier.template}.name`)}`}
-        </span>
-      </div>
-      <span className={v.chips}>
-        <StatusChip status={turnier.status} />
-        {uebung && <UebungChip />}
-      </span>
-      {/* Feste Plätze je Knopf: Fehlt ein Knopf, bleibt sein Platz leer, damit alle Zeilen
-          dieselben Spalten haben (Raster in turnier.module.css). */}
-      <div className={s.listenAktionen}>
-        <span className={s.knopfPlatz}>
-          <Button
-            variant="default"
-            onClick={() =>
-              void navigate({ to: EINRICHTEN_PFAD, params: { turnierId: turnier.id }, search: {} })
-            }
-          >
-            {t("liste.oeffnen")}
-          </Button>
-        </span>
-        <span className={s.knopfPlatz}>
-          {darfBearbeiten && (
-            <Button
-              variant="default"
-              leftSection={<Copy aria-hidden />}
-              aria-label={t("liste.kopieren_lang", { name: turnier.name })}
-              title={t("liste.kopieren_lang", { name: turnier.name })}
-              onClick={() => setKopieren(true)}
-            >
-              {t("liste.kopieren")}
-            </Button>
-          )}
-        </span>
-        <span className={s.knopfPlatz}>
-          <StatusAktionen turnier={turnier} darstellung="menue" />
-        </span>
-        <span className={s.knopfPlatz}>
-          {(turnier.status === "draft" || uebung) && darfBearbeiten && (
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              size={40}
-              aria-label={t("liste.loeschen", { name: turnier.name })}
-              title={t("liste.loeschen", { name: turnier.name })}
-              onClick={() => {
-                loeschen.reset();
-                setFrage(true);
-              }}
-            >
-              <Trash2 aria-hidden />
-            </ActionIcon>
-          )}
-        </span>
-      </div>
-      {kopieren && (
-        <TurnierAnlegen offen vorbild={turnier.id} onSchliessen={() => setKopieren(false)} />
-      )}
-      {uebung ? (
+    <DatenListe
+      beschriftung={t("liste.titel")}
+      zeilen={turniere}
+      schluessel={(turnier) => turnier.id}
+      spalten={spalten}
+      aktionen={aktionen}
+      sortierung={{ spalte: "datum", richtung: "ab" }}
+      suche={turniere.length >= LISTE_SUCHE_AB}
+    />
+  );
+}
+
+function KopierenKnopf({ turnier }: { turnier: Turnier }) {
+  const { t } = useTranslation("turnier");
+  const [offen, setOffen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="default"
+        leftSection={<Copy aria-hidden />}
+        aria-label={t("liste.kopieren_lang", { name: turnier.name })}
+        title={t("liste.kopieren_lang", { name: turnier.name })}
+        onClick={() => setOffen(true)}
+      >
+        {t("liste.kopieren")}
+      </Button>
+      {offen && <TurnierAnlegen offen vorbild={turnier.id} onSchliessen={() => setOffen(false)} />}
+    </>
+  );
+}
+
+function LoeschenKnopf({ turnier }: { turnier: Turnier }) {
+  const { t } = useTranslation("turnier");
+  const loeschen = useTurnierLoeschen();
+  const [frage, setFrage] = useState(false);
+  return (
+    <>
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        size={40}
+        aria-label={t("liste.loeschen", { name: turnier.name })}
+        title={t("liste.loeschen", { name: turnier.name })}
+        onClick={() => {
+          loeschen.reset();
+          setFrage(true);
+        }}
+      >
+        <Trash2 aria-hidden />
+      </ActionIcon>
+      {turnier.is_practice ? (
         <UebungLoeschen turnierId={turnier.id} offen={frage} onSchliessen={() => setFrage(false)} />
       ) : (
         <Bestaetigung
@@ -209,6 +268,6 @@ function TurnierZeile({ turnier }: { turnier: Turnier }) {
           onBestaetigen={() => loeschen.mutate(turnier.id, { onSuccess: () => setFrage(false) })}
         />
       )}
-    </li>
+    </>
   );
 }

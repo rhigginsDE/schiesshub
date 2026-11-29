@@ -240,50 +240,6 @@
   max-width: 70ch;
 }
 
-/*
- * Ein Raster für die ganze Liste, jede Zeile übernimmt es (subgrid): Name | Status | Öffnen |
- * Kopieren | Status ändern | Löschen. So stehen Chips und Knöpfe in allen Zeilen genau
- * untereinander, auch wenn einer Zeile ein Knopf fehlt.
- */
-.turnierListe {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto repeat(3, auto) 40px;
-  column-gap: 16px;
-}
-
-.turnierListe > li {
-  grid-column: 1 / -1;
-}
-
-.turnierListe > li + li {
-  border-top: 1px solid var(--sh-linie);
-}
-
-.turnierZeile {
-  display: grid;
-  grid-template-columns: subgrid;
-  align-items: center;
-  gap: 10px 16px;
-  padding: 12px 0;
-}
-
-.listenAktionen {
-  grid-column: 3 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  align-items: center;
-}
-
-.knopfPlatz {
-  display: flex;
-  min-width: 0;
-}
-
-/* Knöpfe füllen ihre Spalte: gleiche Breite und gleiche Kante in jeder Zeile. */
-.knopfPlatz > * {
-  flex: 1 1 auto;
-}
-
 .turnierText {
   position: relative;
   display: grid;
@@ -1101,30 +1057,6 @@
   .klassenFelder,
   .zeileFormular {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Handy: Name, Status und Knöpfe untereinander; die Knöpfe umbrechen statt zu quetschen. */
-  .turnierListe {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .turnierZeile {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .listenAktionen {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .knopfPlatz:empty {
-    display: none;
-  }
-
-  .knopfPlatz > * {
-    flex: 0 0 auto;
   }
 
   .zeile {
