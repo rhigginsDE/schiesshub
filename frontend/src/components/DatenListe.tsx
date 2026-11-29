@@ -1,6 +1,7 @@
 import { Button, CloseButton, TextInput } from "@mantine/core";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search, SearchX } from "lucide-react";
 import {
+  Fragment,
   type KeyboardEvent,
   type ReactNode,
   useDeferredValue,
@@ -71,6 +72,11 @@ export interface DatenListeProps<T> {
   werkzeuge?: ReactNode;
   /** Kopfzeile der Spalten zeigen (Standard: ja) */
   kopfzeile?: boolean;
+  /**
+   * Inhalt über die ganze Breite unter einer Zeile, z. B. das Formular beim Bearbeiten oder
+   * aufgeklappte Einzelheiten. `null` = keine Unterzeile.
+   */
+  unterZeile?: (zeile: T) => ReactNode;
 }
 
 const ANSAGE_VERZOEGERUNG_MS = 700;
@@ -107,6 +113,7 @@ export function DatenListe<T>({
   aktivId,
   werkzeuge,
   kopfzeile = true,
+  unterZeile,
 }: DatenListeProps<T>) {
   const { t, i18n } = useTranslation();
   const [sortierung, setSortierung] = useState<Sortierung | undefined>(start);
@@ -282,42 +289,51 @@ export function DatenListe<T>({
           <tbody role={ROLLE.gruppe}>
             {sichtbar.map((zeile) => {
               const id = schluessel(zeile);
+              const unten = unterZeile?.(zeile);
               return (
-                <tr
-                  key={id}
-                  role={ROLLE.zeile}
-                  className={aktivId === id ? `${s.zeile} ${s.aktiv}` : s.zeile}
-                  aria-current={aktivId === id ? "true" : undefined}
-                >
-                  {spalten.map((spalte) => (
-                    <td
-                      key={spalte.id}
-                      role={ROLLE.zelle}
-                      className={[spalte.haupt && s.haupt, spalte.zahl && `${s.zahl} num`]
-                        .filter(Boolean)
-                        .join(" ")}
-                    >
-                      {!spalte.haupt && spalte.kartenTitel !== false && (
-                        <span className={s.zellenTitel} aria-hidden>
-                          {spalte.titel}
-                        </span>
-                      )}
-                      <span className={s.zellenInhalt}>{spalte.inhalt(zeile)}</span>
-                    </td>
-                  ))}
-                  {aktionen.map((aktion) => {
-                    const inhalt = aktion.inhalt(zeile);
-                    return (
+                <Fragment key={id}>
+                  <tr
+                    role={ROLLE.zeile}
+                    className={aktivId === id ? `${s.zeile} ${s.aktiv}` : s.zeile}
+                    aria-current={aktivId === id ? "true" : undefined}
+                  >
+                    {spalten.map((spalte) => (
                       <td
-                        key={aktion.id}
+                        key={spalte.id}
                         role={ROLLE.zelle}
-                        className={inhalt ? s.aktion : `${s.aktion} ${s.leer}`}
+                        className={[spalte.haupt && s.haupt, spalte.zahl && `${s.zahl} num`]
+                          .filter(Boolean)
+                          .join(" ")}
                       >
-                        {inhalt}
+                        {!spalte.haupt && spalte.kartenTitel !== false && (
+                          <span className={s.zellenTitel} aria-hidden>
+                            {spalte.titel}
+                          </span>
+                        )}
+                        <span className={s.zellenInhalt}>{spalte.inhalt(zeile)}</span>
                       </td>
-                    );
-                  })}
-                </tr>
+                    ))}
+                    {aktionen.map((aktion) => {
+                      const inhalt = aktion.inhalt(zeile);
+                      return (
+                        <td
+                          key={aktion.id}
+                          role={ROLLE.zelle}
+                          className={inhalt ? s.aktion : `${s.aktion} ${s.leer}`}
+                        >
+                          {inhalt}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                  {unten ? (
+                    <tr role={ROLLE.zeile} className={s.unterZeile}>
+                      <td role={ROLLE.zelle} colSpan={spaltenZahl}>
+                        {unten}
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
               );
             })}
             {anzahl === 0 && gesamt > 0 && (

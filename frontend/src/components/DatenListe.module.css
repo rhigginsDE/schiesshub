@@ -126,6 +126,7 @@
 }
 
 .zeile + .zeile td,
+.unterZeile + .zeile td,
 .tabelle .keineTreffer td {
   border-top: 1px solid var(--sh-linie);
 }
@@ -180,6 +181,11 @@
 
 .tabelle .keineTreffer td > span {
   margin: 0 12px 0 8px;
+}
+
+/* Unterzeile (Bearbeiten, Einzelheiten) gehört sichtbar zur Zeile darüber. */
+.tabelle .unterZeile td {
+  padding: 0 0 16px;
 }
 
 /* Schmal: Karten. Kopfzeile nur für Screenreader, Spaltenname steht in der Zelle. */
@@ -260,7 +266,9 @@
   }
 
   .tabelle .keineTreffer,
-  .tabelle .keineTreffer td {
+  .tabelle .keineTreffer td,
+  .tabelle .unterZeile,
+  .tabelle .unterZeile td {
     display: block;
   }
 }
