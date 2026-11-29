@@ -2,7 +2,7 @@ import { Button, Skeleton } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { ArrowRight, Check, ClipboardX, Unplug, UsersRound } from "lucide-react";
+import { ArrowRight, Check, ClipboardX, Settings, Unplug, UsersRound } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Chip, type ChipTon } from "../components/Chip";
@@ -28,6 +28,7 @@ import {
   zaehleStarts,
 } from "./ablauf";
 import { AnzeigeGeraetStart, useIstAnzeigeGeraet } from "./anzeigeGeraet";
+import { type AppManifest, stationenJeApp, useApps } from "./apps";
 import { useDarf } from "./berechtigungen";
 import { type ModulManifest, useModule, useStationen } from "./modul";
 import s from "./Startseite.module.css";
@@ -102,6 +103,7 @@ function KeineAufgabe() {
 function Stationsauswahl() {
   const { t } = useTranslation();
   const stationen = useStationen();
+  const apps = useApps();
   const einzige = stationen.length === 1 ? stationen[0] : undefined;
   // Nur eine Station: Sie ist die Hauptaktion, mit ihrem Zweck statt einer Auswahl.
   if (einzige) {
@@ -119,6 +121,22 @@ function Stationsauswahl() {
       </div>
     );
   }
+  const kacheln = (liste: ModulManifest[]) => (
+    <KachelRaster gross>
+      {liste.map((modul) => (
+        <Kachel
+          key={modul.id}
+          gross
+          pfad={modul.navigation.pfad}
+          icon={modul.navigation.icon}
+          titel={t(`${modul.namensraum}:titel`)}
+          text={t(`${modul.namensraum}:zweck`)}
+        />
+      ))}
+    </KachelRaster>
+  );
+  // Mehrere Module (oder ein Modul und System): je Modul eine Gruppe mit Überschrift.
+  const gruppen = stationenJeApp(apps, stationen);
   return (
     <>
       <div className={s.kopf}>
@@ -126,19 +144,46 @@ function Stationsauswahl() {
         <p className="gedaempft">{t("shell:start.stationen_einleitung")}</p>
       </div>
       {stationen.length === 0 && <KeineAufgabe />}
-      <KachelRaster gross>
-        {stationen.map((modul) => (
-          <Kachel
-            key={modul.id}
-            gross
-            pfad={modul.navigation.pfad}
-            icon={modul.navigation.icon}
-            titel={t(`${modul.namensraum}:titel`)}
-            text={t(`${modul.namensraum}:zweck`)}
-          />
-        ))}
-      </KachelRaster>
+      {gruppen.length > 1 ? (
+        <div className={s.gruppen}>
+          {gruppen.map((gruppe) => (
+            <ModulGruppe key={gruppe.app?.id ?? "plattform"} app={gruppe.app} stufe="h2">
+              {kacheln(gruppe.stationen)}
+            </ModulGruppe>
+          ))}
+        </div>
+      ) : (
+        kacheln(stationen)
+      )}
     </>
+  );
+}
+
+/** Überschrift einer Gruppe: Icon und Name des Moduls, für System „Für alle Module“. */
+function ModulGruppe({
+  app,
+  stufe,
+  children,
+}: {
+  app: AppManifest | null;
+  stufe: "h2" | "h3";
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const Icon = app?.icon ?? Settings;
+  const id = `gruppe-${app?.id ?? "plattform"}`;
+  const Ueberschrift = stufe;
+  return (
+    <section className={s.gruppe} aria-labelledby={id}>
+      <Ueberschrift
+        id={id}
+        className={`${stufe === "h2" ? "h-section" : "h-label"} ${s.gruppeKopf}`}
+      >
+        <Icon aria-hidden />
+        {app ? t(`${app.namensraum}:app.titel`) : t("shell:start.gruppe_plattform")}
+      </Ueberschrift>
+      {children}
+    </section>
   );
 }
 
@@ -468,6 +513,7 @@ function schrittText(schritt: AblaufSchritt, t: TFunction<"shell">): string {
 /** Bereiche und Stationen, die kein Schritt des Ablaufs abdeckt (System, Personen, Katalog …). */
 function WeitereBereiche({ module }: { module: ModulManifest[] }) {
   const { t } = useTranslation();
+  const apps = useApps();
   const weitere = module
     .filter((modul) => !IM_ABLAUF.has(modul.id))
     .sort((a, b) => {
@@ -475,22 +521,37 @@ function WeitereBereiche({ module }: { module: ModulManifest[] }) {
       return station(a) - station(b) || a.navigation.reihenfolge - b.navigation.reihenfolge;
     });
   if (weitere.length === 0) return null;
+  // Nach Modulen gruppiert; sieht die Rolle nur ein Modul und kein System, ohne Gruppenkopf.
+  const gruppen = stationenJeApp(apps, weitere);
+  const kacheln = (liste: ModulManifest[]) => (
+    <KachelRaster>
+      {liste.map((modul) => (
+        <Kachel
+          key={modul.id}
+          pfad={modul.navigation.pfad}
+          icon={modul.navigation.icon}
+          titel={t(`${modul.namensraum}:titel`)}
+          text={t(`${modul.namensraum}:zweck`)}
+        />
+      ))}
+    </KachelRaster>
+  );
   return (
     <section className={s.weitere} aria-labelledby="weitere-titel">
       <h2 id="weitere-titel" className="h-label">
         {t("shell:start.weitere")}
       </h2>
-      <KachelRaster>
-        {weitere.map((modul) => (
-          <Kachel
-            key={modul.id}
-            pfad={modul.navigation.pfad}
-            icon={modul.navigation.icon}
-            titel={t(`${modul.namensraum}:titel`)}
-            text={t(`${modul.namensraum}:zweck`)}
-          />
-        ))}
-      </KachelRaster>
+      {gruppen.length > 1 ? (
+        <div className={s.gruppen}>
+          {gruppen.map((gruppe) => (
+            <ModulGruppe key={gruppe.app?.id ?? "plattform"} app={gruppe.app} stufe="h3">
+              {kacheln(gruppe.stationen)}
+            </ModulGruppe>
+          ))}
+        </div>
+      ) : (
+        kacheln(weitere)
+      )}
     </section>
   );
 }

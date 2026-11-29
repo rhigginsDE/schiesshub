@@ -1,5 +1,5 @@
 import { createRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Trash2, Trophy } from "lucide-react";
+import { ClipboardList, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { rootRoute } from "../../app/rootRoute";
@@ -16,7 +16,7 @@ import { istBereich } from "./vollstaendigkeit";
 const listeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: TURNIER_PFAD,
-  component: () => <TurnierSeite station={TURNIER_ID} icon={Trophy} />,
+  component: () => <TurnierSeite station={TURNIER_ID} icon={ClipboardList} />,
 });
 
 const einrichtenRoute = createRoute({

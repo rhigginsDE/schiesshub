@@ -29,6 +29,7 @@ function StandRouteSeite() {
 export const stand: ModulManifest = {
   id: STAND_ID,
   namensraum: STAND_ID,
+  app: "turniere",
   navigation: {
     art: "bereich",
     station: "erfassung",

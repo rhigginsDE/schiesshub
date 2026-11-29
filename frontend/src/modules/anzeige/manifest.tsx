@@ -1,5 +1,5 @@
 import { createRoute } from "@tanstack/react-router";
-import { MonitorPlay } from "lucide-react";
+import { MonitorCog } from "lucide-react";
 import type { ModulManifest } from "../../app/modul";
 import { rootRoute } from "../../app/rootRoute";
 import { anzeigeEreignisse } from "./api";
@@ -58,7 +58,8 @@ const anzeigeSchirmRoute = createRoute({
 export const anzeige: ModulManifest = {
   id: ID,
   namensraum: ID,
-  navigation: { art: "station", pfad: PFAD, icon: MonitorPlay, reihenfolge: 40 },
+  app: "anzeige",
+  navigation: { art: "station", pfad: PFAD, icon: MonitorCog, reihenfolge: 40 },
   titelTurnier: "aktiv",
   // Verwaltung braucht `display.control`, der Bildschirm `display.read`; eins reicht für die Station.
   berechtigung: ["display.control", "display.read"],

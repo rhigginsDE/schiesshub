@@ -40,6 +40,7 @@ register_event_names(*EVENT_NAMES)
 manifest = ModuleManifest(
     name="turnier",
     title="Turnier",
+    app="turniere",
     router=module_router,
     permissions=(PERMISSION_READ, PERMISSION_EDIT, PERMISSION_REOPEN),
 )

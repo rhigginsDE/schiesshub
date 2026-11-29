@@ -67,6 +67,7 @@ async def on_shutdown(app: FastAPI) -> None:
 manifest = ModuleManifest(
     name="ergebnisse",
     title="Ergebnisse",
+    app="turniere",
     router=router,
     permissions=(PERMISSION_READ, PERMISSION_CAPTURE, PERMISSION_CORRECT),
     on_startup=on_startup,

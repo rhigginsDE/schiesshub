@@ -1,4 +1,5 @@
 import type { FeldFehler } from "../../../api/client";
+import { SZENEN_ARTEN, szenenAnbieter } from "../szenen";
 import type { Anzeige, AnzeigeKonfig, Szene, SzenenArt } from "../typen";
 
 /** Was die Verwaltung bearbeitet und mit einem Knopf speichert. */
@@ -8,52 +9,12 @@ export interface Entwurf {
   konfig: AnzeigeKonfig;
 }
 
-export const SZENEN_ARTEN: readonly SzenenArt[] = [
-  "live_ranking",
-  "startlist",
-  "winners",
-  "range",
-  "notice",
-];
-
-const ID_STAMM: Record<SzenenArt, string> = {
-  live_ranking: "live-wertung",
-  startlist: "startliste",
-  winners: "siegerliste",
-  range: "stand",
-  notice: "hinweis",
-};
+export { SZENEN_ARTEN };
 
 /** Szene mit allen Feldern, auch denen, die der Server mit Standardwerten auffüllen würde. */
 export function vollstaendigeSzene(szene: Szene): Szene {
-  const titel = szene.title ?? null;
-  switch (szene.kind) {
-    case "live_ranking":
-      return {
-        ...szene,
-        title: titel,
-        competition_ids: szene.competition_ids ?? [],
-        class_ids: szene.class_ids ?? [],
-      };
-    case "startlist":
-      return {
-        ...szene,
-        title: titel,
-        competition_ids: szene.competition_ids ?? [],
-        range_ids: szene.range_ids ?? [],
-      };
-    case "winners":
-      return {
-        ...szene,
-        title: titel,
-        competition_ids: szene.competition_ids ?? [],
-        class_ids: szene.class_ids ?? [],
-      };
-    case "notice":
-      return { ...szene, title: titel, text: szene.text ?? "" };
-    case "range":
-      return { ...szene, title: titel };
-  }
+  // Unbekannte Arten bleiben unverändert (der Server kennt sie, diese Oberfläche nicht).
+  return szenenAnbieter(szene.kind)?.vollstaendig(szene) ?? szene;
 }
 
 export function konfigNormal(konfig: AnzeigeKonfig): AnzeigeKonfig {
@@ -87,58 +48,24 @@ export function gleicherEntwurf(a: Entwurf, b: Entwurf): boolean {
 
 /** Freie ID für eine neue Szene: `startliste`, sonst `startliste-2`, `startliste-3` … */
 export function neueSzenenId(art: SzenenArt, vorhandene: readonly string[]): string {
-  const stamm = ID_STAMM[art];
+  const stamm = szenenAnbieter(art)?.idStamm ?? art.replaceAll("_", "-");
   if (!vorhandene.includes(stamm)) return stamm;
   let nr = 2;
   while (vorhandene.includes(`${stamm}-${nr}`)) nr += 1;
   return `${stamm}-${nr}`;
 }
 
-/** Neue Szene mit den Standardwerten des Servers. Die Standanzeige braucht einen Stand. */
+/** Neue Szene mit den Standardwerten des Servers (aus dem Register der Szenenarten). */
 export function neueSzene(
   art: SzenenArt,
   vorhandene: readonly string[],
   standId: string | null,
   ueberschrift: string,
 ): Szene {
-  const id = neueSzenenId(art, vorhandene);
-  const basis = { id, seconds: 20, title: null };
-  switch (art) {
-    case "live_ranking":
-      return {
-        ...basis,
-        kind: art,
-        competition_ids: [],
-        class_ids: [],
-        rows: 10,
-        show_running: true,
-        show_aborted: false,
-      };
-    case "startlist":
-      return {
-        ...basis,
-        seconds: 15,
-        kind: art,
-        competition_ids: [],
-        range_ids: [],
-        rows: 12,
-        include_finished: false,
-      };
-    case "winners":
-      return {
-        ...basis,
-        kind: art,
-        competition_ids: [],
-        class_ids: [],
-        top: 3,
-        include_provisional: true,
-        show_aborted: false,
-      };
-    case "range":
-      return { ...basis, kind: art, range_id: standId ?? "", next_count: 4, show_procedure: true };
-    case "notice":
-      return { ...basis, kind: art, heading: ueberschrift, text: "" };
-  }
+  const eintrag = szenenAnbieter(art);
+  if (!eintrag) throw new Error(`Unbekannte Szenenart ${art}`);
+  const basis = { id: neueSzenenId(art, vorhandene), seconds: 20, title: null };
+  return eintrag.neu(basis, { standId, ueberschrift });
 }
 
 /** Turnier und Inhalt in einem `PATCH /displays/{id}`. */

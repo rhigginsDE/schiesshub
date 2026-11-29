@@ -8,6 +8,7 @@ import { katalogRouten } from "./routen";
 export const katalog: ModulManifest = {
   id: "katalog",
   namensraum: "katalog",
+  app: "turniere",
   navigation: {
     art: "bereich",
     station: "turnier",

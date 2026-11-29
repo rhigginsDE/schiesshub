@@ -1,4 +1,4 @@
-"""HTTP-Schnittstelle des Moduls `system`: Health, formelle Begriffe und Live-Ereignisse."""
+"""HTTP-Schnittstelle des Moduls `system`: Health, Apps, formelle Begriffe und Live-Ereignisse."""
 
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import StreamingResponse
@@ -9,7 +9,7 @@ from app.core.db import SessionDep
 from app.core.events import Event, EventHubDep
 from app.core.security import require_paired
 from app.modules.system import service
-from app.modules.system.schemas import HealthOut, TermsOut
+from app.modules.system.schemas import AppOut, HealthOut, TermsOut
 
 router = APIRouter(tags=["system"])
 
@@ -24,6 +24,20 @@ async def health(session: SessionDep, response: Response) -> HealthOut:
     if result.db != "ok":
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return result
+
+
+@router.get(
+    "/apps",
+    summary="Apps (Module) und ihre Fachpakete",
+    description=(
+        "Die Apps des Servers (für Nutzer: Module, z. B. Turniere und Anzeige) in ihrer "
+        "Reihenfolge, je mit Beschreibung, Schalter `enabled` (Standard an; umschalten geht noch "
+        "nicht) und den Namen ihrer Fachpakete. System, Anmeldung und Sicherung gehören zu "
+        "keiner App (Plattform). Ohne Berechtigung lesbar."
+    ),
+)
+async def list_apps(request: Request, session: SessionDep) -> list[AppOut]:
+    return await service.list_apps(session, request.app.state.modules)
 
 
 @router.get(

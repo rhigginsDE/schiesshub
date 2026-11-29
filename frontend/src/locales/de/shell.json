@@ -3,7 +3,16 @@
     "startseite": "schiesshub.app – zur Startseite"
   },
   "navigation": {
-    "stationen": "Stationen"
+    "stationen": "Stationen",
+    "stationen_in": "Stationen in {{modul}}"
+  },
+  "modul": {
+    "wechseln": "Modul wechseln",
+    "knopf": "Modul wechseln, aktiv: {{modul}}",
+    "aktiv": "gerade offen",
+    "fuer_alle": "Für alle Module",
+    "aus_titel": "{{modul}} ist ausgeschaltet",
+    "aus_text": "Dieses Modul ist auf diesem Server ausgeschaltet. Sprich die Person an, die Schiesshub bei euch betreut."
   },
   "status": {
     "pruefe": "Verbindung wird geprüft",
@@ -50,7 +59,8 @@
     "einleitung_eigene": "Das sind die Schritte, die du an diesem Gerät übernimmst. Der markierte ist als Nächstes dran.",
     "keine_aufgabe_titel": "Dir ist noch keine Aufgabe zugeteilt",
     "keine_aufgabe_text": "Deine Rolle erlaubt hier noch keine Station. Sprich die Turnierleitung an: Sie gibt deiner Rolle unter System → Benutzer & Rollen die nötigen Rechte.",
-    "zur_station": "{{titel}} öffnen"
+    "zur_station": "{{titel}} öffnen",
+    "gruppe_plattform": "Für alle Module"
   },
   "ablauf": {
     "titel": "Ablauf",
@@ -201,7 +211,7 @@
   "anzeige_geraet": {
     "titel": "Diesem Gerät ist noch keine Anzeige zugeordnet",
     "text": "Sobald die Turnierleitung eine Anzeige zuordnet, erscheint sie hier von selbst. Du musst an diesem Gerät nichts tun.",
-    "schritt_1": "An einem Gerät der Turnierleitung die Station Anzeige öffnen und eine Anzeige wählen oder anlegen.",
+    "schritt_1": "An einem Gerät der Turnierleitung im Modul Anzeige die Station Anzeigen öffnen und eine Anzeige wählen oder anlegen.",
     "schritt_2": "Unter „Gekoppeltes Gerät“ dieses Gerät wählen: „{{name}}“.",
     "schritt_3": "Speichern. Dieser Bildschirm zeigt die Anzeige nach wenigen Sekunden."
   },

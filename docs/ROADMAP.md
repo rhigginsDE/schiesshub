@@ -21,7 +21,18 @@ Ziel ist ein internes Testturnier mit BDS-Fallscheibe.
 - Verschlüsselte Sicherung auf USB-Stick mit Warnung, wenn der Stick fehlt
 - Helles und dunkles Design, Oberfläche auf Deutsch
 
-## Geplante Module
+## Aufbau in Modulen
+
+Seit November 2026 ist Schiesshub in Module gegliedert (Beschreibung in [Architektur](ARCHITEKTUR.md#module)): **Turniere** enthält alles aus Version 1, **Anzeige** bespielt die Bildschirme mit Inhalten aus allen Modulen. Als Nächstes geplant:
+
+- Ansichten der Anzeige mit eigenem Kontext je Szene statt einem Turnier je Anzeige
+- Module in System → Server ein- und ausschalten
+- Ein Modul für den Vereinsbetrieb, etwa Schießbuch und Trainingsnachweis, Belegung der Schießstände und Aufsichtsplan
+- Personen, Vereine und Disziplin-Katalog als gemeinsame Grunddaten aller Module
+
+Die Erweiterungen unten sind Teile des Moduls Turniere, sofern nicht anders vermerkt.
+
+## Geplante Erweiterungen
 
 Die Reihenfolge ist offen. Zu jedem Modul gibt es ein Issue mit den Labels `modul` und `geplant`. Dort ist Platz für Wünsche und Erfahrungen; wer mitarbeiten will, meldet sich bitte vorher dort.
 

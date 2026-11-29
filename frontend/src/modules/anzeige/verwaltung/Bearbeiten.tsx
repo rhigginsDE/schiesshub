@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { geraeteAbfrage } from "../../../api/abfragen";
 import { ApiFehler, type FeldFehler } from "../../../api/client";
+import { useAppAn } from "../../../app/appSchalter";
 import { Chip } from "../../../components/Chip";
 import { ExportKnoepfe } from "../../../components/ExportKnoepfe";
 import { useFehlerText } from "../../../components/FehlerHinweis";
@@ -33,6 +34,7 @@ import {
 } from "../api";
 import { SchirmAnsicht } from "../schirm/Schirm";
 import { useFeed } from "../schirm/useFeed";
+import { useSzenenLage } from "../szenen/verfuegbarkeit";
 import type { Anzeige, AnzeigeKonfig, Feed } from "../typen";
 import {
   type Entwurf,
@@ -124,7 +126,11 @@ export function Bearbeiten({ anzeige, anzeigen, turniere, onGeaendert }: Bearbei
   const konfig = entwurf.konfig;
   const setzeKonfig = (aenderung: Partial<AnzeigeKonfig>) =>
     setEntwurf((alt) => ({ ...alt, konfig: { ...alt.konfig, ...aenderung } }));
-  const unvollstaendig = szenenUnvollstaendig(konfig.scenes ?? []);
+  const szenenLage = useSzenenLage();
+  const unvollstaendig = szenenUnvollstaendig(
+    konfig.scenes ?? [],
+    (art) => szenenLage(art).zustand === "verfuegbar",
+  );
 
   return (
     <>
@@ -314,6 +320,8 @@ function TurnierUndGeraet({
   const geraete = useQuery(geraeteAbfrage());
   const [modus, setModus] = useState(entwurf.tournament_id ? FEST : AUTO);
   const fest = modus === FEST;
+  // Das Turnier gilt für die Ansichten aus Turniere; ist das Modul aus, entfällt die Wahl.
+  const turniereAn = useAppAn()("turniere");
 
   const geraeteDaten = [
     { value: OHNE_GERAET, label: t("geraet.keins") },
@@ -337,45 +345,54 @@ function TurnierUndGeraet({
   }
 
   return (
-    <section className={`panel ${s.feldgruppe}`} aria-labelledby="turnier-titel">
-      <h3 className="h-section" id="turnier-titel">
-        {t("turnier.titel")}
-      </h3>
-      <SegmentedControl
-        value={modus}
-        onChange={(wert) => {
-          setModus(wert);
-          if (wert === AUTO) onAendern({ tournament_id: null });
-        }}
-        data={[
-          { value: AUTO, label: t("turnier.auto") },
-          { value: FEST, label: t("turnier.fest") },
-        ]}
-      />
-      {fest ? (
-        <Select
-          label={t("turnier.wahl")}
-          placeholder={t("turnier.wahl_platzhalter")}
-          data={turniere.map((turnier) => ({ value: turnier.id, label: turnier.name }))}
-          value={entwurf.tournament_id}
-          onChange={(wert) => onAendern({ tournament_id: wert })}
-          searchable
-          allowDeselect={false}
-          error={
-            fehlerZu(felder, "tournament_id") ??
-            (!entwurf.tournament_id ? t("turnier.wahl_fehlt") : undefined)
-          }
-        />
-      ) : automatischName ? (
-        <p className={s.hilfe}>{t("turnier.auto_hilfe", { name: automatischName })}</p>
-      ) : (
-        <p className={s.warnHinweis} role="alert">
-          <TriangleAlert aria-hidden />
-          {t("turnier.auto_keins")}
-        </p>
+    <section
+      className={`panel ${s.feldgruppe}`}
+      aria-labelledby={turniereAn ? "turnier-titel" : "geraet-titel"}
+    >
+      {turniereAn && (
+        <>
+          <h3 className="h-section" id="turnier-titel">
+            {t("turnier.titel")}
+          </h3>
+          <p className={s.hilfe}>{t("turnier.fuer", { modul: t("turnier:app.titel") })}</p>
+          <SegmentedControl
+            value={modus}
+            onChange={(wert) => {
+              setModus(wert);
+              if (wert === AUTO) onAendern({ tournament_id: null });
+            }}
+            data={[
+              { value: AUTO, label: t("turnier.auto") },
+              { value: FEST, label: t("turnier.fest") },
+            ]}
+          />
+          {fest ? (
+            <Select
+              label={t("turnier.wahl")}
+              placeholder={t("turnier.wahl_platzhalter")}
+              data={turniere.map((turnier) => ({ value: turnier.id, label: turnier.name }))}
+              value={entwurf.tournament_id}
+              onChange={(wert) => onAendern({ tournament_id: wert })}
+              searchable
+              allowDeselect={false}
+              error={
+                fehlerZu(felder, "tournament_id") ??
+                (!entwurf.tournament_id ? t("turnier.wahl_fehlt") : undefined)
+              }
+            />
+          ) : automatischName ? (
+            <p className={s.hilfe}>{t("turnier.auto_hilfe", { name: automatischName })}</p>
+          ) : (
+            <p className={s.warnHinweis} role="alert">
+              <TriangleAlert aria-hidden />
+              {t("turnier.auto_keins")}
+            </p>
+          )}
+        </>
       )}
-
-      <h3 className="h-section">{t("geraet.titel")}</h3>
+      <h3 className="h-section" id="geraet-titel">
+        {t("geraet.titel")}
+      </h3>
       <Select
         label={t("geraet.wahl")}
         description={t("geraet.hilfe")}

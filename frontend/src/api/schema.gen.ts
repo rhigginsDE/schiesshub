@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Apps (Module) und ihre Fachpakete
+         * @description Die Apps des Servers (für Nutzer: Module, z. B. Turniere und Anzeige) in ihrer Reihenfolge, je mit Beschreibung, Schalter `enabled` (Standard an; umschalten geht noch nicht) und den Namen ihrer Fachpakete. System, Anmeldung und Sicherung gehören zu keiner App (Plattform). Ohne Berechtigung lesbar.
+         */
+        get: operations["system_list_apps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/terms": {
         parameters: {
             query?: never;
@@ -609,6 +629,46 @@ export interface paths {
         get: operations["turnier_get_revision"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tournaments/{tournament_id}/competitions/{competition_id}/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maskenbeschreibung eines Wettbewerbs
+         * @description Maskenbeschreibung der Wertung (wie in der Erfassung, ohne Start): Abschnitte und Felder, Hinweise mit Art (`note_items`), Gleichstandskette mit Wortlaut (`tie_breakers_items`, `tie_breakers_after_items`, `tie_breakers_until_place`), Stechen (`shootoff_until_place`, `shootoff_at_max_score`). Texte kommen fertig vom Server. `capture_mode` wählt die Darstellung; ohne Angabe gilt die des Wettbewerbs. 409, wenn sich die gespeicherte Definition nicht werten lässt.
+         */
+        get: operations["turnier_get_competition_form"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tournaments/{tournament_id}/competitions/form-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maskenbeschreibung für eine ungespeicherte Definition
+         * @description Maskenbeschreibung der Wertung (wie in der Erfassung, ohne Start): Abschnitte und Felder, Hinweise mit Art (`note_items`), Gleichstandskette mit Wortlaut (`tie_breakers_items`, `tie_breakers_after_items`, `tie_breakers_until_place`), Stechen (`shootoff_until_place`, `shootoff_at_max_score`). Texte kommen fertig vom Server. Speichert nichts. 422, wenn sich die Definition nicht werten lässt.
+         */
+        post: operations["turnier_preview_competition_form"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2147,6 +2207,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/displays/scene-kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Szenenarten mit Herkunft
+         * @description Alle Szenenarten, die eine Anzeige zeigen kann, in fester Reihenfolge: die App, aus der sie kommen (`GET /apps`), ob diese eingeschaltet ist (`available`; sonst überspringt der Feed solche Szenen mit Grund) und der Name ohne eigenen Titel.
+         */
+        get: operations["anzeige_list_scene_kinds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/displays/defaults": {
         parameters: {
             query?: never;
@@ -2632,6 +2712,24 @@ export interface components {
             hand?: ("beidhaendig" | "einhaendig" | "starke_hand" | "schwache_hand") | null;
             /** Aufgelegt */
             aufgelegt?: boolean | null;
+        };
+        /**
+         * AppOut
+         * @description Eine App (für Nutzer: ein Modul) mit ihren Fachpaketen.
+         */
+        AppOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Order */
+            order: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Modules */
+            modules: string[];
         };
         /** AuditActionOut */
         AuditActionOut: {
@@ -3406,7 +3504,7 @@ export interface components {
              * @description `tie_breakers_missing` mit Klartext, z. B. `{"id": "zehner", "text": "Anzahl der
              *     Zehner"}`. Wird aus der ID abgeleitet (auch für gespeicherte Stände).
              */
-            readonly tie_breakers_missing_items: components["schemas"]["TieBreakerItem"][];
+            readonly tie_breakers_missing_items: components["schemas"]["app__scoring__results__TieBreakerItem"][];
         };
         /**
          * ConflictOut
@@ -4903,6 +5001,16 @@ export interface components {
              * @default false
              */
             shootoff_at_max_score: boolean;
+            /**
+             * Tie Breakers Items
+             * @default []
+             */
+            tie_breakers_items: components["schemas"]["app__scoring__form__TieBreakerItem"][];
+            /**
+             * Tie Breakers After Items
+             * @default []
+             */
+            tie_breakers_after_items: components["schemas"]["app__scoring__form__TieBreakerItem"][];
         };
         /** FormHeader */
         FormHeader: {
@@ -4961,6 +5069,18 @@ export interface components {
              * @default []
              */
             derived_values: components["schemas"]["DerivedValue"][];
+        };
+        /**
+         * FormPreviewRequest
+         * @description Maskenbeschreibung für eine noch nicht gespeicherte Definition (Turnier-Editor).
+         */
+        FormPreviewRequest: {
+            definition: components["schemas"]["CompetitionDefinition"];
+            /**
+             * Capture Mode
+             * @enum {string}
+             */
+            capture_mode: "shot" | "series";
         };
         /** GruppeOut */
         GruppeOut: {
@@ -5447,15 +5567,15 @@ export interface components {
          *     `tenths` (Zehntelwertung), `tie_break_series_sum` (ein Gleichstandskriterium lässt sich aus
          *     Seriensummen nicht rechnen), `tens_optional` (Zehner/Innenzehner freiwillig, aber für den
          *     Gleichstand gebraucht), `competition_time_total` (gemeinsame Wettkampfzeit), `max_score`
-         *     (Höchstergebnis: gleicher Platz), `shootoff` (Stechen bis Platz N), `tie_break_manual`
-         *     (ab einem Kriterium entscheidet ein Mensch).
+         *     (Höchstergebnis: gleicher Platz), `max_score_shootoff` (Höchstergebnis: Stechen), `shootoff`
+         *     (Stechen bis Platz N), `tie_break_manual` (ab einem Kriterium entscheidet ein Mensch).
          */
         NoteItem: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "tenths" | "tie_break_series_sum" | "tens_optional" | "competition_time_total" | "max_score" | "shootoff" | "tie_break_manual";
+            kind: "tenths" | "tie_break_series_sum" | "tens_optional" | "competition_time_total" | "max_score" | "max_score_shootoff" | "shootoff" | "tie_break_manual";
             /** Text */
             text: string;
         };
@@ -6503,6 +6623,25 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /**
+         * SceneKindOut
+         * @description Eine Szenenart, wie sie der Szenen-Editor anbietet, mit ihrer Herkunft.
+         */
+        SceneKindOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "live_ranking" | "startlist" | "winners" | "range" | "notice";
+            /** App */
+            app: string;
+            /** App Title */
+            app_title: string;
+            /** Available */
+            available: boolean;
+            /** Title Default */
+            title_default: string | null;
+        };
         /** SceneOrder */
         SceneOrder: {
             /** Ids */
@@ -7249,16 +7388,6 @@ export interface components {
             };
         };
         /**
-         * TieBreakerItem
-         * @description Ein Gleichstandskriterium mit Klartext (`app/scoring/kriterien.yaml`).
-         */
-        TieBreakerItem: {
-            /** Id */
-            id: string;
-            /** Text */
-            text: string;
-        };
-        /**
          * TournamentCopy
          * @description Neues Turnier „wie letztes Jahr“: Name und Termin neu, alles andere vom Original.
          */
@@ -7760,6 +7889,14 @@ export interface components {
             stechen_bis_platz?: number | null;
             /** Hoechstergebnis Gleicher Rang */
             hoechstergebnis_gleicher_rang?: boolean | null;
+            /** Stechen Bei Hoechstergebnis */
+            stechen_bei_hoechstergebnis?: boolean | null;
+            /** Gleichstand Serie */
+            gleichstand_serie?: ("zehn_schuss" | "serie") | null;
+            /** Gleichstand Bis Platz */
+            gleichstand_bis_platz?: number | null;
+            /** Gleichstand Danach */
+            gleichstand_danach?: string[] | null;
         };
         /**
          * WinnersScene
@@ -7852,6 +7989,26 @@ export interface components {
              */
             reason: "on_lane";
         };
+        /**
+         * TieBreakerItem
+         * @description Gleichstandskriterium mit Wortlaut, in der Reihenfolge der Kette.
+         */
+        app__scoring__form__TieBreakerItem: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * TieBreakerItem
+         * @description Ein Gleichstandskriterium mit Klartext (`app/scoring/kriterien.yaml`).
+         */
+        app__scoring__results__TieBreakerItem: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -7886,6 +8043,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    system_list_apps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppOut"][];
                 };
             };
         };
@@ -9655,6 +9832,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevisionOut"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turnier_get_competition_form: {
+        parameters: {
+            query?: {
+                capture_mode?: ("shot" | "series") | null;
+            };
+            header?: never;
+            path: {
+                tournament_id: string;
+                competition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormDescription"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turnier_preview_competition_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tournament_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormDescription"];
                 };
             };
             /** @description Nicht gefunden */
@@ -13582,6 +13842,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    anzeige_list_scene_kinds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneKindOut"][];
                 };
             };
         };

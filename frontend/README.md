@@ -48,9 +48,24 @@ src/
 - **Zahlen:** Über `lib/format.ts` ausgeben (Dezimalkomma nach aktiver Sprache) und mit der Klasse `num` auszeichnen (feste Ziffernbreite).
 - **Daten:** Abfragen stehen in `api/abfragen.ts`. Der Server meldet Änderungen über `GET /api/v1/events`; Module tragen im Manifest ein, welche Daten nach welchem Ereignis neu geladen werden.
 
-## Ein Modul anlegen
+## Module und Stationen
 
-Ein Modul ist ein Ordner unter `src/modules/<name>/` mit eigenen Routen, Komponenten und einer Sprachdatei. Die App-Shell baut Navigation, Kacheln und Routen aus der Modul-Liste.
+Schiesshub hat zwei Ebenen:
+
+| Ebene | Für Nutzer | Im Code | Beispiel |
+|---|---|---|---|
+| Modul | „Modul“, im Kachelmenü neben der Wortmarke | `AppManifest` (`src/app/apps.ts`), Liste in `src/modules/apps.ts` | Turniere, Anzeige |
+| Station / Bereich | Einträge in der Kopfzeile | `ModulManifest` (`src/app/modul.ts`), Liste in `src/modules/index.ts` | Anmeldung, Erfassung, Anzeigen |
+
+Jede Station nennt ihr Modul im Feld `app` (`null` = Plattform, z. B. System). Die Kopfzeile zeigt die Stationen des aktiven Moduls; das Kachelmenü wechselt das Modul und führt zur zuletzt benutzten Station. Jedes Modul hat ein eigenes Icon, das keine andere App und keine eigene Station nutzt (Test in `app/apps.test.tsx`). Welche Module eingeschaltet sind, meldet `GET /api/v1/apps`; ohne Antwort gelten alle als eingeschaltet.
+
+**Ein neues Modul:** Eintrag in `src/modules/apps.ts` (Kennung wie im Backend `app/apps.py`, eigenes Icon), Texte `app.titel` und `app.zweck` in seiner Sprachdatei, dann die Stationen mit `app: "<kennung>"` anlegen (unten).
+
+**Ansichten für die Anzeige:** Ein Modul kann Szenenarten (für Nutzer: Ansichten) für die Bildschirme mitbringen. Sie werden in `modules/anzeige/szenen/` angemeldet (`SzenenAnbieter` in `register.ts`: Art, Quell-App, Icon, Felder im Editor, Darstellung auf dem Bildschirm), passend zum Anbieter im Backend (`app/modules/anzeige/scenes.py`). Editor und Bildschirm kennen keine Art beim Namen.
+
+## Eine Station anlegen
+
+Eine Station ist ein Ordner unter `src/modules/<name>/` mit eigenen Routen, Komponenten und einer Sprachdatei. Die App-Shell baut Navigation, Kacheln und Routen aus der Modul-Liste.
 
 1. **Sprachdatei** `src/locales/de/<name>.json` mit mindestens `titel` und `zweck` (ein Satz, wofür das Modul da ist).
 2. **Routen** mit `createRoute` anlegen; Eltern-Route ist `rootRoute` aus `src/app/rootRoute.ts`.
@@ -60,6 +75,7 @@ Ein Modul ist ein Ordner unter `src/modules/<name>/` mit eigenen Routen, Kompone
    export const kasse: ModulManifest = {
      id: "kasse",
      namensraum: "kasse",
+     app: "turniere", // Modul der Station; null = Plattform
      // eigene Station in der Kopfzeile …
      navigation: { art: "station", pfad: "/kasse", icon: Wallet, reihenfolge: 15 },
      // … oder Bereich innerhalb einer Station:

@@ -11,6 +11,7 @@ from app.modules.export.router import PERMISSION_FULL_NAMES, PERMISSION_READ, ro
 manifest = ModuleManifest(
     name="export",
     title="Export",
+    app="turniere",
     router=router,
     permissions=(PERMISSION_READ, PERMISSION_FULL_NAMES),
 )

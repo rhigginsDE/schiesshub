@@ -8,6 +8,7 @@ from app.modules.katalog.service import on_startup
 manifest = ModuleManifest(
     name="katalog",
     title="Disziplin-Katalog",
+    app="turniere",
     router=router,
     on_startup=on_startup,
 )

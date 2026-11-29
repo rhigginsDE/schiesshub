@@ -62,6 +62,158 @@
   color: var(--sh-akzent-text);
 }
 
+/* ---------- Modulwechsel (Kachelmenü) ---------- */
+.modulKnopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid var(--sh-linie-stark);
+  border-radius: var(--sh-radius-m);
+  background: var(--sh-flaeche);
+  color: var(--sh-text);
+  font: 600 15px / 1 var(--sh-font-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.modulKnopf:hover,
+.modulKnopf[aria-expanded="true"] {
+  background: var(--sh-flaeche-2);
+}
+
+.modulKnopfSymbol {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.modulKnopfText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.modulKnopfPfeil {
+  color: var(--sh-text-gedaempft);
+  flex: none;
+}
+
+/* Mantine setzt `width: max-content` inline; die Kacheln bestimmen die Breite, höchstens Fenster. */
+.launcher {
+  max-width: min(600px, calc(100vw - 32px));
+  padding: 14px;
+  background: var(--sh-flaeche);
+  border: 1px solid var(--sh-linie-stark);
+  border-radius: var(--sh-radius-l);
+  box-shadow: none;
+}
+
+.launcherInhalt {
+  display: grid;
+  gap: 10px;
+}
+
+.launcherTitel {
+  padding: 0 4px;
+  color: var(--sh-text-gedaempft);
+}
+
+.launcherTrenner {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sh-linie);
+}
+
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kachel {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100%;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid var(--sh-linie);
+  border-radius: var(--sh-radius-m);
+  color: var(--sh-text);
+  text-decoration: none;
+}
+
+.kachel:hover {
+  background: var(--sh-flaeche-2);
+}
+
+/* Aktives Modul: Rahmen und Fläche, kein Grün (Grün gehört der Hauptaktion). */
+.kachel[aria-current] {
+  background: var(--sh-flaeche-2);
+  border-color: var(--sh-linie-stark);
+  box-shadow: inset 0 0 0 1px var(--sh-linie-stark);
+}
+
+.kachelSymbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--sh-radius-s);
+  background: var(--sh-flaeche-2);
+  color: var(--sh-text);
+}
+
+.kachel[aria-current] .kachelSymbol {
+  background: var(--sh-flaeche);
+}
+
+.kachelSymbol svg {
+  width: 22px;
+  height: 22px;
+}
+
+.kachelText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kachelName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font: 600 16px / 1.2 var(--sh-font-text);
+}
+
+.kachelZweck {
+  color: var(--sh-text-gedaempft);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.kachelAktiv {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sh-text-weich);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.kachelAktiv svg {
+  width: 14px;
+  height: 14px;
+}
+
 .stationen {
   display: flex;
   gap: 4px;
@@ -275,9 +427,11 @@
   transform: none;
 }
 
-/* Laptop: alles in einer Zeile. Damit das passt, zeigt der freiwillige Knopf (Koppeln/Einloggen)
-   nur sein Symbol – der Text steht im Tooltip – und die Uhr entfällt. */
-@media (min-width: 1241px) and (max-width: 1480px) {
+/* Laptop (eine Zeile) und Tablet (Marke, Modulknopf und rechte Zone in der ersten Zeile): Damit
+   das passt, zeigt der freiwillige Knopf (Koppeln/Einloggen) nur sein Symbol – der Text steht im
+   Tooltip –, die Rolle steht im Menü der Person, die ruhige Sicherung zeigt nur ihr Symbol und
+   die Uhr entfällt. */
+@media (max-width: 1600px) {
   .leise .leiseText {
     display: none;
   }
@@ -293,6 +447,26 @@
   .leiste {
     gap: 10px 12px;
   }
+
+  /* Rolle steht im Menü der Person; die ruhige Sicherung zeigt nur ihr Symbol. */
+  .personRolle {
+    display: none;
+  }
+
+  /* Person: Name gekürzt (voll im Menü); Verbindung im Normalfall nur als Punkt. */
+  .person {
+    max-width: 200px;
+  }
+
+  .statusChip[data-verbindung="verbunden"] .lang,
+  .chipLink .ruhig .chipText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Tablet: Stationen in eigener Zeile, damit Marke und Status nie umbrechen */
@@ -302,7 +476,7 @@
     flex-basis: 100%;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(0, 240px);
     padding-top: 8px;
     border-top: 1px solid var(--sh-linie);
   }
@@ -428,6 +602,60 @@
 
   .uhr {
     display: none;
+  }
+
+  /* Stationen als gleich breite Spalten, mindestens vier: Eine einzelne Station wird nicht
+     über die ganze Breite gezogen. Mehr als fünf brechen in eine zweite Reihe um. */
+  .stationen {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(min(max(var(--anzahl, 4), 4), 5), minmax(0, 1fr));
+  }
+
+  /* Mit Modulknopf: Emblem statt Wortmarke, Knopf und Person nur als Symbol, kein
+     Sicherungs-Chip (Warnungen zeigt der Banner, die Sicherung erreicht man über System). */
+  .leiste[data-module="mehrere"] .markeSchrift,
+  .leiste[data-module="mehrere"] .sicherungChip {
+    display: none;
+  }
+
+  .leiste[data-module="mehrere"] .personText,
+  .leiste[data-module="mehrere"] .personPfeil {
+    display: none;
+  }
+
+  .leiste[data-module="mehrere"] .person {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .modulKnopf {
+    padding: 0;
+    justify-content: center;
+  }
+
+  .modulKnopfText,
+  .modulKnopfPfeil {
+    display: none;
+  }
+
+  .modulKnopfSymbol {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Kachelmenü als Panel über die ganze Breite */
+  .launcher {
+    /* biome-ignore lint/complexity/noImportantStyles: Mantine setzt die Lage des Popovers inline */
+    left: 10px !important;
+    /* biome-ignore lint/complexity/noImportantStyles: Mantine setzt die Breite inline */
+    width: calc(100vw - 20px) !important;
+    max-width: none;
+    padding: 12px;
+  }
+
+  .kacheln {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Banner: kurz und flach, Aktionen in einer Zeile */

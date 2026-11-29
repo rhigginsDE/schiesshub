@@ -19,6 +19,7 @@ register_event_names(EVENT_CHANGED, *defaults.EXPECTED_FOREIGN_EVENTS)
 manifest = ModuleManifest(
     name="anzeige",
     title="Anzeige",
+    app="anzeige",
     router=router,
     permissions=(PERMISSION_READ, PERMISSION_CONTROL),
     on_startup=on_startup,

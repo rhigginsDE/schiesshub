@@ -17,6 +17,7 @@ const route = createRoute({
 export const anmeldung: ModulManifest = {
   id: ANMELDUNG_ID,
   namensraum: ANMELDUNG_ID,
+  app: "turniere",
   navigation: { art: "station", pfad: PFAD, icon: UserPlus, reihenfolge: 20 },
   titelTurnier: "aktiv",
   // Ansehen reicht für die Station; buchen und kassieren braucht `entry.edit`.

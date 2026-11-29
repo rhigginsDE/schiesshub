@@ -43,6 +43,7 @@ register_event_names(
 manifest = ModuleManifest(
     name="starts",
     title="Anmeldung und Starts",
+    app="turniere",
     router=router,
     permissions=(
         PERMISSION_ENTRY_READ,

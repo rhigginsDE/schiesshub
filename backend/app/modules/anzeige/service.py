@@ -26,14 +26,11 @@ from app.core.security import Actor
 from app.core.settings_store import get_setting, put_setting
 from app.modules.anzeige import defaults
 from app.modules.anzeige.models import Display
+from app.modules.anzeige.scenes import RefTarget, SceneRef, references_of
 from app.modules.anzeige.schemas import (
     DisplayConfig,
     DisplayCreate,
     DisplayUpdate,
-    LiveRankingScene,
-    RangeScene,
-    StartlistScene,
-    WinnersScene,
 )
 from app.modules.auth.audit import record_audit
 from app.modules.auth.models import Device
@@ -110,14 +107,28 @@ async def display_of_device(session: AsyncSession, device_id: uuid.UUID | None) 
 # --- Prüfung der Verweise ----------------------------------------------------
 
 
+_MODELS: dict[RefTarget, type] = {
+    "competition": Competition,
+    "class": TournamentClass,
+    "range": Range,
+}
+_LABELS: dict[RefTarget, str] = {
+    "competition": "Wettbewerb",
+    "class": "Klasse",
+    "range": "Schießstand",
+}
+
+
 async def _check_references(
     session: AsyncSession, tournament_id: uuid.UUID | None, config: DisplayConfig, prefix: str
 ) -> list[FieldError]:
     """Turnier, Stände, Wettbewerbe und Klassen der Szenen müssen existieren.
 
-    Bei fest gewähltem Turnier müssen sie zu diesem Turnier gehören. Im Modus „automatisch“
-    genügt, dass es sie gibt; gehören sie nicht zum gerade aktiven Turnier, überspringt der Feed
-    die Szene mit Grund.
+    Welche Felder einer Szene auf Turnierdaten verweisen, sagt ihre Szenenart
+    (`SceneProvider.references`). Bei fest gewähltem Turnier müssen die Daten zu diesem Turnier
+    gehören. Im Modus „automatisch“ genügt, dass es sie gibt; gehören sie nicht zum gerade
+    aktiven Turnier, überspringt der Feed die Szene mit Grund. Fehler zu Listenfeldern kommen
+    vor denen zu Einzelfeldern (wie `range_id` der Standanzeige).
     """
     errors: list[FieldError] = []
     if tournament_id is not None and await session.get(Tournament, tournament_id) is None:
@@ -131,64 +142,33 @@ async def _check_references(
         )
         return dict(rows.all())
 
-    wanted: dict[type, set[uuid.UUID]] = {Competition: set(), Range: set(), TournamentClass: set()}
-    for scene in config.scenes:
-        for model, ids in _scene_refs(scene).items():
-            wanted[model] |= set(ids)
-    found = {model: await owners(model, ids) for model, ids in wanted.items()}
-    labels = {Competition: "Wettbewerb", Range: "Schießstand", TournamentClass: "Klasse"}
-    for index, scene in enumerate(config.scenes):
-        for model, ids in _scene_refs(scene).items():
-            field = _REF_FIELDS[model]
-            for position, item_id in enumerate(ids):
-                path = f"{prefix}scenes[{index}].{field}[{position}]"
-                owner = found[model].get(item_id)
-                if owner is None:
-                    errors.append(FieldError(field=path, message=f"{labels[model]} nicht gefunden"))
-                elif tournament_id is not None and owner != tournament_id:
-                    errors.append(
-                        FieldError(
-                            field=path,
-                            message=f"{labels[model]} gehört nicht zum Turnier der Anzeige",
-                        )
-                    )
-    return errors
+    refs = [(index, references_of(scene)) for index, scene in enumerate(config.scenes)]
+    wanted: dict[RefTarget, set[uuid.UUID]] = {target: set() for target in _MODELS}
+    for _, scene_refs in refs:
+        for ref in scene_refs:
+            wanted[ref.target] |= set(ref.ids)
+    found = {target: await owners(_MODELS[target], ids) for target, ids in wanted.items()}
 
-
-_REF_FIELDS: dict[type, str] = {
-    Competition: "competition_ids",
-    TournamentClass: "class_ids",
-    Range: "range_ids",
-}
-
-
-def _scene_refs(scene: Any) -> dict[type, list[uuid.UUID]]:
-    """Verweise einer Szene je Tabelle. Bei der Standanzeige heißt das Feld `range_id`."""
-    refs: dict[type, list[uuid.UUID]] = {}
-    if isinstance(scene, LiveRankingScene | WinnersScene):
-        refs[Competition] = scene.competition_ids
-        refs[TournamentClass] = scene.class_ids
-    elif isinstance(scene, StartlistScene):
-        refs[Competition] = scene.competition_ids
-        refs[Range] = scene.range_ids
-    return refs
-
-
-async def _check_range_scenes(
-    session: AsyncSession, tournament_id: uuid.UUID | None, config: DisplayConfig, prefix: str
-) -> list[FieldError]:
-    errors = []
-    for index, scene in enumerate(config.scenes):
-        if not isinstance(scene, RangeScene):
-            continue
-        range_ = await session.get(Range, scene.range_id)
-        path = f"{prefix}scenes[{index}].range_id"
-        if range_ is None:
-            errors.append(FieldError(field=path, message="Schießstand nicht gefunden"))
-        elif tournament_id is not None and range_.tournament_id != tournament_id:
+    def check(path: str, ref: SceneRef, item_id: uuid.UUID) -> None:
+        label = _LABELS[ref.target]
+        owner = found[ref.target].get(item_id)
+        if owner is None:
+            errors.append(FieldError(field=path, message=f"{label} nicht gefunden"))
+        elif tournament_id is not None and owner != tournament_id:
             errors.append(
-                FieldError(field=path, message="Schießstand gehört nicht zum Turnier der Anzeige")
+                FieldError(field=path, message=f"{label} gehört nicht zum Turnier der Anzeige")
             )
+
+    for single in (False, True):
+        for index, scene_refs in refs:
+            for ref in scene_refs:
+                if ref.single != single:
+                    continue
+                if single:
+                    check(f"{prefix}scenes[{index}].{ref.field}", ref, ref.ids[0])
+                    continue
+                for position, item_id in enumerate(ref.ids):
+                    check(f"{prefix}scenes[{index}].{ref.field}[{position}]", ref, item_id)
     return errors
 
 
@@ -200,7 +180,6 @@ async def check_config(
 ) -> None:
     """Prüft die Verweise; `prefix` ist der Pfad der config im Anfrage-Inhalt."""
     errors = await _check_references(session, tournament_id, config, prefix)
-    errors += await _check_range_scenes(session, tournament_id, config, prefix)
     if errors:
         raise InputError(errors)
 
@@ -422,12 +401,9 @@ def _names(displays: list[Display]) -> str:
 def _references(display: Display, target: DeletionTarget, ids: set[uuid.UUID]) -> bool:
     config = config_of(display)
     for scene in config.scenes:
-        if target == "range" and isinstance(scene, RangeScene) and scene.range_id in ids:
-            return True
-        refs = _scene_refs(scene)
-        model = {"range": Range, "competition": Competition, "class": TournamentClass}.get(target)
-        if model is not None and ids & set(refs.get(model, [])):
-            return True
+        for ref in references_of(scene):
+            if ref.target == target and ids & set(ref.ids):
+                return True
     return False
 
 

@@ -46,19 +46,39 @@ docs/        diese Dokumentation
 - **Live-Updates** über Server-Sent Events (`GET /api/v1/events`). Clients laden bei einem Ereignis die betroffenen Daten neu. `GET /api/v1/events/names` nennt alle Ereignisnamen, die vorkommen können (Browser hören nur auf genaue Namen).
 - **Module:** Jedes Fachgebiet ist ein Paket unter `backend/app/modules/<name>/` mit eigenem Router, Modellen, Schemas und Service. Ein Modul meldet sich über ein kleines Manifest an (Name, Router, Berechtigungen). Zusätzliche Module können später als eigene Python-Pakete dazukommen.
 
-Kernmodule der ersten Version:
+Fachpakete der ersten Version und ihr Modul (siehe „Module“):
 
-| Modul | Aufgabe |
-|---|---|
-| `katalog` | YAML-Katalog einlesen und bereitstellen |
-| `turnier` | Turnier, Wettbewerbe, Klassen, Einstellungen |
-| `teilnehmer` | Personen, Vereine, Import und Export |
-| `starts` | Anmeldung, Starts, Reihenfolge am Schießstand |
-| `ergebnisse` | Erfassung, Ereignisprotokoll, Wertung, Ranglisten |
-| `anzeige` | Inhalt und Einstellungen der öffentlichen Anzeige |
-| `export` | Startliste und Ergebnisliste als PDF und CSV |
-| `auth` | Geräte, Personen, Rollen, Berechtigungen |
-| `system` | Sicherung, Zertifikat, Status, formelle Begriffe je Verband (`GET /api/v1/terms`) |
+| Fachpaket | Modul | Aufgabe |
+|---|---|---|
+| `katalog` | Turniere | YAML-Katalog einlesen und bereitstellen |
+| `turnier` | Turniere | Turnier, Wettbewerbe, Klassen, Einstellungen |
+| `teilnehmer` | Turniere | Personen, Vereine, Import und Export |
+| `starts` | Turniere | Anmeldung, Starts, Reihenfolge am Schießstand |
+| `ergebnisse` | Turniere | Erfassung, Ereignisprotokoll, Wertung, Ranglisten |
+| `export` | Turniere | Startliste und Ergebnisliste als PDF und CSV |
+| `turniere` | Turniere | Ansichten des Moduls für die Anzeige (kein Manifest, kein Router) |
+| `anzeige` | Anzeige | Bildschirme, Wiedergabeliste, Szenen-Register |
+| `auth` | Plattform | Geräte, Personen, Rollen, Berechtigungen |
+| `backup` | Plattform | Sicherung und Wiederherstellung |
+| `system` | Plattform | Zertifikat, Status, Module (`GET /api/v1/apps`), formelle Begriffe je Verband (`GET /api/v1/terms`) |
+
+## Module
+
+Schiesshub ist in Module gegliedert, damit es neben Turnieren später auch den Vereinsbetrieb und Veranstaltungen abdeckt. Ein Modul (im Code „App“, damit es nicht mit den Fachpaketen verwechselt wird) bündelt Fachpakete und Stationen zu einem Bereich, den ein Verein nutzt.
+
+| Ebene | Backend | Frontend |
+|---|---|---|
+| Plattform | `auth`, `backup`, `system` (`ModuleManifest.app = None`) | App-Shell, System |
+| Modul | `app/apps.py` (`APPS`), Zuordnung über `ModuleManifest.app` | `AppManifest` in `src/modules/apps.ts`, Kachelmenü |
+| Station | Fachpaket mit Router | `ModulManifest` mit `app` |
+
+Heute gibt es zwei Module: **Turniere** (alles rund um Turnier und Vereinsmeisterschaft) und **Anzeige**. `GET /api/v1/apps` nennt sie mit Titel, Zweck, Reihenfolge, Fachpaketen und `enabled`. Ausschalten ist vorbereitet (Einstellung `apps` mit `disabled`), einen Schalter gibt es noch nicht. Personen, Vereine und der Disziplin-Katalog gehören vorerst zu Turniere; braucht ein weiteres Modul sie, werden sie gemeinsame Grunddaten der Plattform.
+
+### Anzeige: Szenen-Register
+
+Die Anzeige kennt selbst nur den Hinweis (`notice`) und die Ruhe-Szene (`idle`). Alle weiteren Szenenarten melden Module als Anbieter an (`app/modules/anzeige/scenes.py`, `SceneProvider`): Art, Quell-Modul, Schema der Einstellungen, Schema der Seiten im Feed, Aufbau, Ereignisse zum Neuladen und Verweise auf Turnierdaten (für Prüfung und Löschschutz). Turniere meldet Live-Wertung, Startliste, Ergebnisliste und Standanzeige an (`app/modules/turniere/anzeige/`). Die Anmeldung geschieht einmal beim Import in fester Reihenfolge; daraus entstehen die Unions über `kind` in `DisplayConfig` und `FeedOut`. `GET /api/v1/displays/scene-kinds` nennt je Art Quell-Modul und Verfügbarkeit; Szenen eines ausgeschalteten Moduls überspringt der Feed mit Grund. Im Frontend steht das Gegenstück in `src/modules/anzeige/szenen/`.
+
+Das gezeigte Turnier gilt heute je Anzeige (`display.tournament_id`). Sobald Inhalte aus mehreren Modulen auf einem Schirm laufen, bekommt jede Szene ihren eigenen Kontext.
 
 ## Frontend
 

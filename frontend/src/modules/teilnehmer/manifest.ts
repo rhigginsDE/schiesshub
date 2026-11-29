@@ -10,6 +10,7 @@ const alles = [teilnehmerSchluessel.alle];
 export const teilnehmer: ModulManifest = {
   id: "teilnehmer",
   namensraum: "teilnehmer",
+  app: "turniere",
   navigation: {
     art: "bereich",
     station: "anmeldung",

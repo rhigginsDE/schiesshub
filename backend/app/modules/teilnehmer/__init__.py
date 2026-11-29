@@ -13,6 +13,7 @@ from app.modules.teilnehmer.service import on_startup
 manifest = ModuleManifest(
     name="teilnehmer",
     title="Teilnehmer",
+    app="turniere",
     router=router,
     permissions=("person.read", "person.edit", "person.delete", "person.export", "club.edit"),
     on_startup=on_startup,

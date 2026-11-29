@@ -1,6 +1,10 @@
 {
-  "titel": "Anzeige",
-  "zweck": "Startliste, Live-Wertung und Ergebnisliste für den Bildschirm im Schützenhaus.",
+  "titel": "Anzeigen",
+  "zweck": "Festlegen, was jeder Bildschirm zeigt, und die Anzeige auf den Fernseher bringen.",
+  "app": {
+    "titel": "Anzeige",
+    "zweck": "Bildschirme im Schützenhaus: Inhalte aus den Modulen und eigene Hinweise im Wechsel."
+  },
   "aktion": {
     "speichern": "Speichern",
     "abbrechen": "Abbrechen"
@@ -11,6 +15,13 @@
     "winners": "Ergebnisliste",
     "range": "Standanzeige",
     "notice": "Hinweis"
+  },
+  "art_hilfe": {
+    "live_ranking": "Rangliste, während geschossen wird",
+    "startlist": "Wer wann an welchem Schützenstand schießt",
+    "winners": "Plätze und Ergebnisse je Wettbewerb und Klasse",
+    "range": "Ein Schießstand: wer gerade schießt und wer als Nächstes",
+    "notice": "Eigener Text, z. B. Mittagspause oder Siegerehrung"
   },
   "status": {
     "registered": "angemeldet",
@@ -160,7 +171,8 @@
     "wahl_platzhalter": "Turnier wählen",
     "wahl_fehlt": "Bitte ein Turnier wählen.",
     "auto_hilfe": "Zeigt das einzige laufende Turnier, zurzeit „{{name}}“.",
-    "auto_keins": "Zurzeit laufen mehrere Turniere (oder keins). So zeigt der Bildschirm nur einen Hinweis. Wähle „Festes Turnier“ und dann das Turnier."
+    "auto_keins": "Zurzeit laufen mehrere Turniere (oder keins). So zeigt der Bildschirm nur einen Hinweis. Wähle „Festes Turnier“ und dann das Turnier.",
+    "fuer": "Gilt für alle Ansichten aus {{modul}}."
   },
   "geraet": {
     "titel": "Gekoppeltes Gerät (wahlweise)",
@@ -199,7 +211,9 @@
     "titel": "Was der Bildschirm zeigt",
     "hinzufuegen": "Ansicht hinzufügen",
     "hilfe": "Der Bildschirm zeigt die Ansichten nacheinander, jede so lange wie eingestellt. Ansichten ohne Inhalt (z. B. noch keine Ergebnisse) überspringt er; lange Listen blättert er um.",
-    "leer": "Noch keine Ansicht – der Bildschirm zeigt dann nur den Turniernamen. Füge mit „Ansicht hinzufügen“ z. B. die Live-Wertung hinzu."
+    "leer": "Noch keine Ansicht – der Bildschirm zeigt dann nur den Turniernamen. Füge mit „Ansicht hinzufügen“ z. B. die Live-Wertung hinzu.",
+    "herkunft": "aus {{modul}}",
+    "gruppe_aus": "Ausgeschaltet – keine Ansichten verfügbar"
   },
   "szene": {
     "hoch": "{{art}} ({{nr}}) nach oben",
@@ -240,7 +254,12 @@
     "hinweis_vorgabe": "Hinweis",
     "hinweis_ueberschrift": "Überschrift des Hinweises",
     "hinweis_ueberschrift_fehlt": "Bitte eine Überschrift eingeben.",
-    "hinweis_text": "Text"
+    "hinweis_text": "Text",
+    "nicht_verfuegbar": "Nicht verfügbar",
+    "modul_aus": "Diese Ansicht kommt aus {{modul}}. Das Modul ist ausgeschaltet, deshalb überspringt der Bildschirm sie. Du kannst sie löschen oder behalten, bis das Modul wieder an ist.",
+    "ohne_recht": "Diese Ansicht kommt aus {{modul}}. Dir fehlt das Recht, {{modul}} zu sehen, deshalb kannst du sie hier nicht einstellen. Verschieben und Löschen geht.",
+    "unbekannt_art": "Unbekannte Ansicht",
+    "unbekannt_art_text": "Diese Ansicht kann hier nicht bearbeitet werden. Sie bleibt beim Speichern unverändert."
   },
   "vorschau": {
     "titel": "Vorschau",

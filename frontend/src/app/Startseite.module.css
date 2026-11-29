@@ -167,6 +167,31 @@
   padding: 0 4px;
 }
 
+/* Gruppen je Modul (Weitere Bereiche, Stationsauswahl) */
+.gruppen {
+  display: grid;
+  gap: 20px;
+}
+
+.gruppe {
+  display: grid;
+  gap: 10px;
+}
+
+.gruppeKopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.gruppeKopf svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--sh-text-gedaempft);
+}
+
 @media (max-width: 760px) {
   .schritt {
     grid-template-columns: auto minmax(0, 1fr);

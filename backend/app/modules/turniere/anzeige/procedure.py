@@ -4,17 +4,17 @@ Quelle ist die Definition des Wettbewerbs (die Kopie im Turnier, nicht der Katal
 vom Katalog zeigt die Anzeige nicht, nur die Turnierverwaltung (Entscheidung vom 22.11.2026).
 """
 
-from app.modules.anzeige.schemas import (
+from app.modules.ergebnisse.begriffe import federation_of
+from app.modules.katalog.fileformat import Abschnitt, Anschlag, Position, Wertung
+from app.modules.turnier.models import Competition
+from app.modules.turnier.schemas import CompetitionDefinition
+from app.modules.turniere.anzeige.schemas import (
     FeedPosition,
     FeedProcedure,
     FeedSection,
     FeedSeriesStep,
     FeedStance,
 )
-from app.modules.ergebnisse.begriffe import federation_of
-from app.modules.katalog.fileformat import Abschnitt, Anschlag, Position, Wertung
-from app.modules.turnier.models import Competition
-from app.modules.turnier.schemas import CompetitionDefinition
 
 HAND_TEXT = {
     "beidhaendig": "beidhändig",

@@ -3,13 +3,16 @@ import {
   Button,
   Loader,
   Menu,
+  Popover,
   Tooltip,
   useComputedColorScheme,
   useMantineColorScheme,
 } from "@mantine/core";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  Check,
   ChevronDown,
+  CircleSlash,
   KeyRound,
   LogIn,
   LogOut,
@@ -18,6 +21,7 @@ import {
   MonitorSmartphone,
   Moon,
   RefreshCw,
+  Settings,
   ShieldAlert,
   Sun,
   TriangleAlert,
@@ -25,9 +29,10 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { schluessel } from "../api/abfragen";
+import { appsSchluessel } from "../api/apps";
 import { EREIGNIS_VERBUNDEN, type EreignisZuordnung, useServerEreignisse } from "../api/ereignisse";
 import { Chip } from "../components/Chip";
 import { useFehlerText } from "../components/FehlerHinweis";
@@ -37,9 +42,18 @@ import { formatUhrzeit } from "../lib/format";
 import { anmeldeSeiteZuPfad, PflichtSeite } from "../modules/auth/routen";
 import s from "./AppShell.module.css";
 import { AnmeldungProvider, useAnmeldung } from "./anmeldung";
+import { useAppAn } from "./appSchalter";
+import {
+  type AppManifest,
+  useAktiveApp,
+  useAlleApps,
+  useModulMerken,
+  useModulZiele,
+  useSichtbareApps,
+} from "./apps";
 import { darfMit, useRechte } from "./berechtigungen";
 import { INHALT_ID, springeZumInhalt, useFokusNachSeitenwechsel } from "./fokusNavigation";
-import { useAlleModule, useStationen } from "./modul";
+import { type ModulManifest, useAlleModule, useStationen } from "./modul";
 import { useSeitenbreite } from "./seitenbreite";
 import { modulZuPfad, useSeitentitel } from "./seitentitel";
 import { useServerStatus } from "./serverStatus";
@@ -49,7 +63,13 @@ import { WARTUNG_SCHLUESSEL } from "./wartung";
 
 /** Ereignisse, auf die die Shell selbst hört: Anmelde-Zustand und Sicherung. */
 const SHELL_EREIGNISSE: EreignisZuordnung = {
-  [EREIGNIS_VERBUNDEN]: [schluessel.auth.status, schluessel.sicherung.alle, WARTUNG_SCHLUESSEL],
+  [EREIGNIS_VERBUNDEN]: [
+    schluessel.auth.status,
+    schluessel.sicherung.alle,
+    WARTUNG_SCHLUESSEL,
+    appsSchluessel.apps,
+    appsSchluessel.szenenArten,
+  ],
   "auth.setup": [schluessel.auth.status],
   // Koppeln und PIN wurden Pflicht: Rechte und Anmelde-Lage ändern sich auf jedem Gerät.
   "auth.enforcement_changed": [schluessel.auth.status],
@@ -97,6 +117,8 @@ function Rahmen() {
   const anmeldeSeite = anmeldeArt !== null;
   useSeitentitel(pfad, anmeldeArt ?? lage.pflicht);
   useFokusNachSeitenwechsel(pfad);
+  useModulMerken(pfad);
+  const modulWahl = useModulWahl();
 
   if (lage.pruefe) {
     return (
@@ -133,9 +155,10 @@ function Rahmen() {
     <div className={s.rahmen}>
       <Sprunglink />
       <div className={s.oben}>
-        <header className={s.leiste}>
+        <header className={s.leiste} data-module={modulWahl.knopf ? "mehrere" : "eins"}>
           <Marke />
-          <Stationsnavigation />
+          {modulWahl.knopf && <ModulKnopf wahl={modulWahl} />}
+          <Stationsnavigation wahl={modulWahl} />
           <div className={s.status}>
             <Statusanzeige />
             <SicherungsChip />
@@ -179,7 +202,7 @@ function Marke() {
   return (
     <Link to="/" className={s.marke} aria-label={t("marke.startseite")}>
       <img src="/icons/app-icon.svg" alt="" width={34} height={34} />
-      <b>
+      <b className={s.markeSchrift}>
         schiesshub<span>.app</span>
       </b>
     </Link>
@@ -192,7 +215,27 @@ export { modulZuPfad } from "./seitentitel";
 function Seitenschutz({ pfad }: { pfad: string }) {
   const { t } = useTranslation();
   const rechte = useRechte();
+  const an = useAppAn();
+  const apps = useAlleApps();
   const modul = modulZuPfad(useAlleModule(), pfad);
+  const app = modul?.app ? apps.find((eintrag) => eintrag.id === modul.app) : undefined;
+  // Das Modul ist auf diesem Server ausgeschaltet: sagen, warum die Seite fehlt.
+  if (modul && app && !an(modul.app)) {
+    return (
+      <div className="panel">
+        <Leerzustand
+          icon={CircleSlash}
+          titel={t("shell:modul.aus_titel", { modul: t(`${app.namensraum}:app.titel`) })}
+          text={t("shell:modul.aus_text")}
+          ueberschrift="h1"
+        >
+          <Button component={Link} to="/" variant="default">
+            {t("aktion.zur_startseite")}
+          </Button>
+        </Leerzustand>
+      </div>
+    );
+  }
   if (modul && !darfMit(rechte, modul.berechtigung)) {
     return (
       <div className="panel">
@@ -215,13 +258,223 @@ function Seitenschutz({ pfad }: { pfad: string }) {
   return <Outlet />;
 }
 
-function Stationsnavigation() {
+interface ModulWahl {
+  /** Menüknopf zeigen: mindestens zwei Module, oder ein Modul und System */
+  knopf: boolean;
+  apps: AppManifest[];
+  aktiv: AppManifest | undefined;
+  /** Stationen ohne Modul (System), die die Rolle sieht */
+  plattform: ModulManifest[];
+}
+
+/**
+ * Welche Module die Kopfzeile anbietet. Sieht die Rolle nur ein Modul und kein System, gibt es
+ * keinen Knopf: Die Kopfzeile bleibt wie gehabt, alle Stationen stehen in einer Leiste.
+ */
+function useModulWahl(): ModulWahl {
+  const apps = useSichtbareApps();
+  const { app: aktiv } = useAktiveApp();
+  const plattform = useStationen(null);
+  const knopf = apps.length >= 2 || (apps.length === 1 && plattform.length > 0);
+  return { knopf, apps, aktiv, plattform };
+}
+
+const PFEILE: Record<string, number> = {
+  ArrowRight: 1,
+  ArrowLeft: -1,
+  ArrowDown: 2,
+  ArrowUp: -2,
+  Home: -9,
+  End: 9,
+};
+
+/** Pfeiltasten bewegen den Fokus zur nächsten Kachel in dieser Richtung (Raster wie angezeigt). */
+function kachelFokus(ereignis: KeyboardEvent<HTMLElement>) {
+  const richtung = PFEILE[ereignis.key];
+  if (richtung === undefined) return;
+  const kacheln = [...ereignis.currentTarget.querySelectorAll<HTMLElement>("[data-kachel]")];
+  if (kacheln.length === 0) return;
+  ereignis.preventDefault();
+  const jetzt = kacheln.indexOf(document.activeElement as HTMLElement);
+  let ziel = 0;
+  if (richtung === 9) ziel = kacheln.length - 1;
+  else if (richtung === -9 || jetzt < 0) ziel = 0;
+  else if (Math.abs(richtung) === 1) ziel = (jetzt + richtung + kacheln.length) % kacheln.length;
+  else ziel = kachelInReihe(kacheln, jetzt, richtung > 0);
+  kacheln[ziel]?.focus();
+}
+
+/**
+ * Hoch/runter: in der nächsten Reihe die Kachel mit der nächsten Spalte. Ohne Maße (z. B. im
+ * Test) einfach die nächste bzw. vorige Kachel.
+ */
+function kachelInReihe(kacheln: HTMLElement[], jetzt: number, runter: boolean): number {
+  const von = kacheln[jetzt]?.getBoundingClientRect();
+  const andere = kacheln
+    .map((kachel, nr) => ({ nr, box: kachel.getBoundingClientRect() }))
+    .filter(({ box }) => von && (runter ? box.top > von.top + 4 : box.top < von.top - 4));
+  if (!von || von.height === 0 || andere.length === 0) {
+    return Math.min(kacheln.length - 1, Math.max(0, jetzt + (runter ? 1 : -1)));
+  }
+  const reihe = runter
+    ? Math.min(...andere.map(({ box }) => box.top))
+    : Math.max(...andere.map(({ box }) => box.top));
+  const kandidaten = andere
+    .filter(({ box }) => Math.abs(box.top - reihe) < 4)
+    .sort((a, b) => Math.abs(a.box.left - von.left) - Math.abs(b.box.left - von.left));
+  return kandidaten[0]?.nr ?? jetzt;
+}
+
+interface KachelProps {
+  ziel: string;
+  icon: AppManifest["icon"];
+  name: string;
+  zweck: string;
+  aktuell?: "true" | "page";
+  autofokus?: boolean;
+  onWahl: () => void;
+}
+
+function ModulKachel({ ziel, icon: Icon, name, zweck, aktuell, autofokus, onWahl }: KachelProps) {
+  const { t } = useTranslation("shell");
+  return (
+    <li>
+      <Link
+        to={ziel}
+        className={s.kachel}
+        data-kachel=""
+        data-autofocus={autofokus || undefined}
+        aria-current={aktuell}
+        onClick={onWahl}
+      >
+        <span className={s.kachelSymbol}>
+          <Icon aria-hidden />
+        </span>
+        <span className={s.kachelText}>
+          <span className={s.kachelName}>
+            {name}
+            {aktuell && (
+              <span className={s.kachelAktiv}>
+                <Check aria-hidden />
+                {t("modul.aktiv")}
+              </span>
+            )}
+          </span>
+          <span className={s.kachelZweck}>{zweck}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * Modulwechsel als Kachelmenü neben der Wortmarke: Icon und Name des aktiven Moduls, aufgeklappt
+ * ein Raster mit einer Kachel je Modul (Icon, Name, Zweck) und darunter System „für alle Module“.
+ * Jede Modul-Kachel führt zur zuletzt benutzten Station des Moduls.
+ */
+function ModulKnopf({ wahl }: { wahl: ModulWahl }) {
   const { t } = useTranslation();
-  const stationen = useStationen();
+  const [offen, setOffen] = useState(false);
+  const ziel = useModulZiele();
   const pfad = useRouterState({ select: (zustand) => zustand.location.pathname });
+  const name = (app: AppManifest) => t(`${app.namensraum}:app.titel`);
+  const aktiv = wahl.aktiv;
+  const Icon = aktiv?.icon ?? Settings;
+  const aktivName = aktiv ? name(aktiv) : t("system:titel");
+  const schliessen = () => setOffen(false);
 
   return (
-    <nav className={s.stationen} aria-label={t("shell:navigation.stationen")}>
+    <Popover
+      opened={offen}
+      onChange={setOffen}
+      position="bottom-start"
+      offset={8}
+      withinPortal
+      trapFocus
+      returnFocus
+      // Ohne Einblenden: Das Menü steht sofort, Fokus und Pfeiltasten greifen ab dem ersten Tastendruck.
+      transitionProps={{ duration: 0 }}
+      classNames={{ dropdown: s.launcher }}
+    >
+      <Popover.Target>
+        <button
+          type="button"
+          className={s.modulKnopf}
+          aria-label={t("shell:modul.knopf", { modul: aktivName })}
+          onClick={() => setOffen((alt) => !alt)}
+        >
+          <Icon aria-hidden className={s.modulKnopfSymbol} />
+          <span className={s.modulKnopfText}>{aktivName}</span>
+          <ChevronDown aria-hidden className={s.modulKnopfPfeil} />
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown aria-label={t("shell:modul.wechseln")}>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: Pfeiltasten für die Kacheln darin */}
+        <div className={s.launcherInhalt} onKeyDown={kachelFokus}>
+          <h2 className={`h-label ${s.launcherTitel}`}>{t("shell:modul.wechseln")}</h2>
+          <ul className={s.kacheln}>
+            {wahl.apps.map((app) => (
+              <ModulKachel
+                key={app.id}
+                ziel={ziel(app.id) ?? "/"}
+                icon={app.icon}
+                name={name(app)}
+                zweck={t(`${app.namensraum}:app.zweck`)}
+                aktuell={app.id === aktiv?.id ? "true" : undefined}
+                autofokus={app.id === aktiv?.id}
+                onWahl={schliessen}
+              />
+            ))}
+          </ul>
+          {wahl.plattform.length > 0 && (
+            <>
+              <h3 className={`h-label ${s.launcherTitel} ${s.launcherTrenner}`}>
+                {t("shell:modul.fuer_alle")}
+              </h3>
+              <ul className={s.kacheln}>
+                {wahl.plattform.map((modul) => {
+                  const z = modul.navigation.pfad;
+                  const ist = pfad === z || pfad.startsWith(`${z}/`);
+                  return (
+                    <ModulKachel
+                      key={modul.id}
+                      ziel={z}
+                      icon={modul.navigation.icon}
+                      name={t(`${modul.namensraum}:titel`)}
+                      zweck={t(`${modul.namensraum}:zweck`)}
+                      aktuell={ist ? "page" : undefined}
+                      onWahl={schliessen}
+                    />
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </div>
+      </Popover.Dropdown>
+    </Popover>
+  );
+}
+
+/** Stationen des aktiven Moduls; ohne Modulknopf alle Stationen (wie vor den Modulen). */
+function Stationsnavigation({ wahl }: { wahl: ModulWahl }) {
+  const { t } = useTranslation();
+  const alle = useStationen();
+  const pfad = useRouterState({ select: (zustand) => zustand.location.pathname });
+  const stationen = wahl.knopf
+    ? alle.filter((modul) => modul.app !== null && modul.app === wahl.aktiv?.id)
+    : alle;
+  const beschriftung =
+    wahl.knopf && wahl.aktiv
+      ? t("shell:navigation.stationen_in", { modul: t(`${wahl.aktiv.namensraum}:app.titel`) })
+      : t("shell:navigation.stationen");
+
+  return (
+    <nav
+      className={s.stationen}
+      aria-label={beschriftung}
+      style={{ "--anzahl": stationen.length } as CSSProperties}
+    >
       {stationen.map((modul) => {
         const Icon = modul.navigation.icon;
         const ziel = modul.navigation.pfad;
@@ -294,7 +547,7 @@ function SicherungsChip() {
 
   return (
     <Tooltip label={warnung?.message_de ?? t("sicherung.chip_hinweis")} multiline maw={280}>
-      <Link to="/system/sicherung" className={s.chipLink}>
+      <Link to="/system/sicherung" className={`${s.chipLink} ${s.sicherungChip}`}>
         <Chip ton={ton} icon={Usb} className={warnung ? undefined : s.ruhig}>
           <span className={s.chipText}>{text}</span>
         </Chip>

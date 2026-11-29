@@ -24,3 +24,19 @@ class HealthOut(BaseModel):
     version: str
     db: Literal["ok", "fehler"]
     katalog: KatalogStatusOut | None
+
+
+class AppOut(BaseModel):
+    """Eine App (für Nutzer: ein Modul) mit ihren Fachpaketen."""
+
+    # Kennung, z. B. `turniere` (auch in `ModuleManifest.app` und `GET /displays/scene-kinds`).
+    id: str
+    title: str
+    # Ein Satz, was die App kann.
+    description: str
+    # Reihenfolge in Kopfzeile und Startseite (aufsteigend).
+    order: int
+    # Eingeschaltet (Einstellung `apps`, Standard an; ein Schalter kommt später).
+    enabled: bool
+    # Namen der Fachpakete der App (`ModuleManifest.name`), in der Reihenfolge der Anwendung.
+    modules: list[str]

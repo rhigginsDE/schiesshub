@@ -2,6 +2,7 @@ import type { AnyRoute } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { createContext, useContext, useMemo } from "react";
 import type { EreignisZuordnung } from "../api/ereignisse";
+import { useAppAn } from "./appSchalter";
 import { type Anforderung, darfMit, useRechte } from "./berechtigungen";
 
 /**
@@ -16,6 +17,11 @@ export interface ModulManifest {
   id: string;
   /** Namensraum der Sprachdatei, in der Regel gleich `id` */
   namensraum: string;
+  /**
+   * App (für Nutzer: Modul), zu der die Station oder der Bereich gehört, z. B. `turniere`
+   * (`src/modules/apps.ts`); `null` = Plattform (System), gilt für alle Module.
+   */
+  app: string | null;
   navigation: ModulNavigation;
   /**
    * Berechtigung, die ein Gerät oder eine Person braucht, um das Modul zu sehen, so wie das
@@ -59,11 +65,18 @@ function nachReihenfolge(a: ModulManifest, b: ModulManifest): number {
   return a.navigation.reihenfolge - b.navigation.reihenfolge;
 }
 
-/** Alle Module, die das Gerät bzw. die angemeldete Person sehen darf. */
+/**
+ * Alle Module, die das Gerät bzw. die angemeldete Person sehen darf und deren App auf diesem
+ * Server eingeschaltet ist.
+ */
 export function useModule(): ModulManifest[] {
   const alle = useContext(ModulKontext);
   const rechte = useRechte();
-  return useMemo(() => alle.filter((modul) => darfMit(rechte, modul.berechtigung)), [alle, rechte]);
+  const an = useAppAn();
+  return useMemo(
+    () => alle.filter((modul) => darfMit(rechte, modul.berechtigung) && an(modul.app)),
+    [alle, rechte, an],
+  );
 }
 
 /** Alle angemeldeten Module, unabhängig von den Rechten (z. B. für Routen und Ereignisse). */
@@ -93,10 +106,14 @@ export function stationenAus(alle: ModulManifest[], sichtbar: ModulManifest[]): 
     .sort((a, b) => platz(a) - platz(b));
 }
 
-export function useStationen(): ModulManifest[] {
+/** Stationen, die die Rolle sieht; mit `app` nur die dieser App (`null` = Plattform). */
+export function useStationen(app?: string | null): ModulManifest[] {
   const alle = useContext(ModulKontext);
   const sichtbar = useModule();
-  return useMemo(() => stationenAus(alle, sichtbar), [alle, sichtbar]);
+  return useMemo(() => {
+    const stationen = stationenAus(alle, sichtbar);
+    return app === undefined ? stationen : stationen.filter((modul) => modul.app === app);
+  }, [alle, sichtbar, app]);
 }
 
 /** Module, die als Bereich zu einer Station gehören. */

@@ -112,6 +112,8 @@ function formular(teil: Partial<Formular>): Formular {
     tie_breakers_evaluated: [],
     tie_breakers_after: [],
     tie_breakers_after_evaluated: [],
+    tie_breakers_items: [],
+    tie_breakers_after_items: [],
     shootoff_at_max_score: false,
     variant_id: "standard",
     variant_name: "Standard",

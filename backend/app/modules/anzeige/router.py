@@ -8,10 +8,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
+from app.apps import enabled_apps, get_app
 from app.core.db import SessionDep
 from app.core.events import EventHubDep
 from app.core.security import Actor, require
-from app.modules.anzeige import service
+from app.modules.anzeige import scenes, service
 from app.modules.anzeige.feed import BackupInfo, build_feed
 from app.modules.anzeige.models import Display
 from app.modules.anzeige.schemas import (
@@ -22,6 +23,7 @@ from app.modules.anzeige.schemas import (
     DisplayUpdate,
     FeedOut,
     FeedPreviewRequest,
+    SceneKindOut,
     SceneOrder,
 )
 
@@ -131,6 +133,29 @@ async def get_mine_feed(
 @router.get("", summary="Alle Anzeigen")
 async def list_displays(session: SessionDep, _: Controller) -> list[DisplayOut]:
     return [_out(display) for display in await service.list_displays(session)]
+
+
+@router.get(
+    "/scene-kinds",
+    summary="Szenenarten mit Herkunft",
+    description=(
+        "Alle Szenenarten, die eine Anzeige zeigen kann, in fester Reihenfolge: die App, aus "
+        "der sie kommen (`GET /apps`), ob diese eingeschaltet ist (`available`; sonst "
+        "überspringt der Feed solche Szenen mit Grund) und der Name ohne eigenen Titel."
+    ),
+)
+async def list_scene_kinds(session: SessionDep, _: Controller) -> list[SceneKindOut]:
+    enabled = await enabled_apps(session)
+    return [
+        SceneKindOut(
+            kind=provider.kind,  # type: ignore[arg-type]
+            app=provider.app,
+            app_title=get_app(provider.app).title,
+            available=provider.app in enabled,
+            title_default=provider.title_default,
+        )
+        for provider in scenes.providers()
+    ]
 
 
 @router.post(

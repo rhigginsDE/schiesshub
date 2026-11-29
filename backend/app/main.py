@@ -91,6 +91,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.events = EventHub()
+    # Manifeste aller Fachpakete, z. B. für `GET /apps`.
+    app.state.modules = MODULES
     install_error_handlers(app)
     if settings.is_development:
         _add_dev_docs(app)

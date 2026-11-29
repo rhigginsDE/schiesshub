@@ -3,6 +3,7 @@ import { artAusStatus } from "../api/client";
 import allgemein from "../locales/de/allgemein.json";
 import system from "../locales/de/system.json";
 import { module } from "../modules";
+import { apps } from "../modules/apps";
 import { BEREICHE } from "../modules/system/bereiche";
 import { textSchluessel } from "../modules/system/rollenMatrix";
 import { type Anforderung, darfMit, type Rechte } from "./berechtigungen";
@@ -35,6 +36,13 @@ describe("Berechtigungen im Frontend", () => {
       rechteAus(modul.berechtigung)
         .filter((recht) => !ECHTE.has(textSchluessel(recht)))
         .map((recht) => `${modul.id}: ${recht}`),
+    );
+    expect(falsch).toEqual([]);
+  });
+
+  it("jede App nennt nur echte Berechtigungen", () => {
+    const falsch = apps.flatMap((app) =>
+      rechteAus(app.berechtigung ?? null).filter((recht) => !ECHTE.has(textSchluessel(recht))),
     );
     expect(falsch).toEqual([]);
   });
@@ -109,5 +117,54 @@ describe("Stationen", () => {
       "turnier",
       "anmeldung",
     ]);
+  });
+});
+
+describe("Apps (Module)", () => {
+  const ids = new Set(apps.map((app) => app.id));
+  const alleStationen = stationenAus(module, module);
+
+  it("jede Station und jeder Bereich nennt eine App, die es gibt, oder null (Plattform)", () => {
+    const falsch = module
+      .filter((modul) => modul.app !== null && !ids.has(modul.app))
+      .map((modul) => `${modul.id}: ${modul.app}`);
+    expect(falsch).toEqual([]);
+  });
+
+  it("jede App hat mindestens eine Station", () => {
+    const ohne = apps.filter((app) => !alleStationen.some((modul) => modul.app === app.id));
+    expect(ohne.map((app) => app.id)).toEqual([]);
+  });
+
+  it("Kennungen der Apps sind eindeutig", () => {
+    expect(ids.size).toBe(apps.length);
+  });
+
+  it("kein Icon doppelt: nicht zwischen Modulen, nicht zwischen Modul und eigener Station, nicht mit System", () => {
+    const modulIcons = apps.map((app) => app.icon);
+    expect(new Set(modulIcons).size).toBe(modulIcons.length);
+    const plattform = module.filter((modul) => modul.app === null).map((m) => m.navigation.icon);
+    const doppelt = apps.flatMap((app) => {
+      const eigene = module.filter((modul) => modul.app === app.id);
+      return eigene
+        .filter((modul) => modul.navigation.icon === app.icon)
+        .map((modul) => `${app.id} = ${modul.id}`)
+        .concat(plattform.includes(app.icon) ? [`${app.id} = System`] : []);
+    });
+    expect(doppelt).toEqual([]);
+  });
+
+  it("jede App hat Name und Zweck in ihrer Sprachdatei", () => {
+    const dateien = import.meta.glob<Record<string, unknown>>("../locales/de/*.json", {
+      eager: true,
+      import: "default",
+    });
+    const fehlt = apps.filter((app) => {
+      const texte = dateien[`../locales/de/${app.namensraum}.json`]?.app as
+        | Record<string, unknown>
+        | undefined;
+      return typeof texte?.titel !== "string" || typeof texte?.zweck !== "string";
+    });
+    expect(fehlt.map((app) => app.id)).toEqual([]);
   });
 });

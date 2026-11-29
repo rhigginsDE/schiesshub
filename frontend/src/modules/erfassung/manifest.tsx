@@ -29,6 +29,7 @@ function ErfassungRouteSeite() {
 export const erfassung: ModulManifest = {
   id: ERFASSUNG_ID,
   namensraum: ERFASSUNG_ID,
+  app: "turniere",
   navigation: { art: "station", pfad: ERFASSUNG_PFAD, icon: Target, reihenfolge: 30 },
   titelTurnier: "aktiv",
   berechtigung: ["result.capture", "result.read"],

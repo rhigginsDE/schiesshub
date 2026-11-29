@@ -10,6 +10,7 @@ import { render } from "@testing-library/react";
 import { Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
+import { appsSchluessel } from "../../api/apps";
 import { type ModulManifest, ModulProvider } from "../../app/modul";
 import { theme } from "../../theme";
 import type { Person, Verein } from "./api";
@@ -71,6 +72,7 @@ const MODULE: ModulManifest[] = [
   {
     id: "anmeldung",
     namensraum: "anmeldung",
+    app: "turniere",
     navigation: { art: "station", pfad: "/anmeldung", icon: Users, reihenfolge: 10 },
     berechtigung: null,
     routen: [],
@@ -78,6 +80,7 @@ const MODULE: ModulManifest[] = [
   {
     id: "teilnehmer",
     namensraum: "teilnehmer",
+    app: "turniere",
     navigation: {
       art: "bereich",
       station: "anmeldung",
@@ -100,6 +103,8 @@ export function renderAnsicht(inhalt: () => ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  // Module (Apps) des Servers: leer = alle an. Vorbelegt, damit kein Test die Anfrage mitzählt.
+  queryClient.setQueryData(appsSchluessel.apps, []);
   const ergebnis = render(
     <MantineProvider theme={theme} env="test">
       <QueryClientProvider client={queryClient}>

@@ -11,11 +11,9 @@ import {
   szenenSchluessel,
   type Takt,
 } from "../rotation";
+import { schirmDarstellung } from "../szenen";
 import type { Feed, FeedKopf, FeedSzene } from "../typen";
 import { SchirmKontext, type SchirmLage, useGroesse, useSchirm } from "./messen";
-import { LiveWertung, Siegerliste } from "./Rangliste";
-import { StandAnzeige } from "./StandSzene";
-import { StartlistenSzene } from "./Startliste";
 import s from "./schirm.module.css";
 import { themaStil } from "./thema";
 import { type FeedQuelle, type FeedZustand, type SperrFehler, useFeed } from "./useFeed";
@@ -202,35 +200,13 @@ function SchirmInhalt({
   );
 }
 
+/**
+ * Inhalt der laufenden Szene über das Register der Szenenarten: Jede App bringt die Darstellung
+ * ihrer Arten mit. Eine Art, die diese Oberfläche nicht kennt, bleibt leer.
+ */
 function SzenenInhalt({ szene, kopf, takt }: { szene: FeedSzene; kopf: FeedKopf; takt: Takt }) {
-  switch (szene.kind) {
-    case "live_ranking":
-      return <LiveWertung szene={szene} takt={takt} />;
-    case "winners":
-      return <Siegerliste szene={szene} takt={takt} />;
-    case "startlist":
-      return <StartlistenSzene szene={szene} takt={takt} />;
-    case "range":
-      return <StandAnzeige szene={szene} takt={takt} />;
-    case "notice":
-      return (
-        <section className={s.szeneText} aria-label={szene.title}>
-          <h2 className={s.hinweisTitel}>{szene.heading}</h2>
-          {szene.text && <p className={s.hinweisText}>{szene.text}</p>}
-        </section>
-      );
-    case "idle":
-      return (
-        <section className={s.szeneText} data-ruhe="" aria-label={szene.title}>
-          <img src="/icons/app-icon.svg" alt="" className={s.ruheLogo} />
-          <h2 className={s.hinweisTitel}>{kopf.title}</h2>
-          {szene.heading && szene.heading !== kopf.title && (
-            <p className={s.ruheUeberschrift}>{szene.heading}</p>
-          )}
-          {szene.text && <p className={s.hinweisText}>{szene.text}</p>}
-        </section>
-      );
-  }
+  const Darstellung = schirmDarstellung(szene.kind);
+  return Darstellung ? <Darstellung szene={szene} kopf={kopf} takt={takt} /> : null;
 }
 
 function useServerZeit(): Date {

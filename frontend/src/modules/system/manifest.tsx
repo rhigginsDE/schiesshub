@@ -118,6 +118,7 @@ const ereignisse: EreignisZuordnung = {
 export const system: ModulManifest = {
   id: ID,
   namensraum: ID,
+  app: null,
   navigation: { art: "station", pfad: PFAD, icon: Settings, reihenfolge: 50 },
   berechtigung: SYSTEM_BERECHTIGUNG,
   routen: [

@@ -1,4 +1,4 @@
-import { Trophy } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import type { EreignisZuordnung } from "../../api/ereignisse";
 import type { ModulManifest } from "../../app/modul";
 import { turnierEreignisse } from "./abfragen";
@@ -15,7 +15,8 @@ const ereignisse: EreignisZuordnung = {
 export const turnier: ModulManifest = {
   id: TURNIER_ID,
   namensraum: TURNIER_ID,
-  navigation: { art: "station", pfad: TURNIER_PFAD, icon: Trophy, reihenfolge: 10 },
+  app: "turniere",
+  navigation: { art: "station", pfad: TURNIER_PFAD, icon: ClipboardList, reihenfolge: 10 },
   berechtigung: "tournament.read",
   routen: turnierRouten,
   ereignisse,

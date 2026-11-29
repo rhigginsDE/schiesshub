@@ -24,21 +24,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
 # Schlüssel in der Tabelle `setting`: merkt sich, dass die Hauptanzeige schon angelegt wurde.
 SETTING_KEY = "anzeige"
 
-# Ereignisse, bei denen ein Bildschirm den Feed neu laden soll. `*` am Ende: alle mit diesem
-# Anfang. Personen und Vereine wegen Namen und Anzeige-Einstellung. Der Feed löst die Muster
-# gegen die bekannten Ereignisnamen auf (`app.core.events.match_names`).
+# Ereignisse, bei denen ein Bildschirm den Feed neu laden soll, die die Anzeige selbst braucht.
+# Dazu kommen die Muster der Szenenarten (`SceneProvider.reload_events`, z. B. `start.*` von
+# Turniere). `*` am Ende: alle mit diesem Anfang. Der Feed löst die Muster gegen die bekannten
+# Ereignisnamen auf (`app.core.events.match_names`).
 RELOAD_EVENTS: tuple[str, ...] = (
     "display.changed",
-    "tournament.*",
-    "competition.*",
-    "range.*",
-    "class.*",
-    "entry.*",
-    "start.*",
-    "heat.*",
-    "result.*",
-    "person.*",
-    "club.*",
     "backup.status",
 )
 
