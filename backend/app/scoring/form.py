@@ -17,7 +17,7 @@ from app.scoring.plan import MAX_TENTHS, MIN_TENTHS, SectionPlan, SeriesPlan
 from app.scoring.raw import plausible_max_s
 from app.scoring.spec import CaptureMode, Direction, PositionSpec
 from app.scoring.status import STATUS_LABELS, SeriesStatus, field_role
-from app.scoring.tiebreak import series_sums_fit_blocks
+from app.scoring.tiebreak import criterion_capturable, series_sums_fit_blocks
 
 HAND = {
     "beidhaendig": "beidhändig",
@@ -152,6 +152,7 @@ NoteKind = Literal[
     "max_score_shootoff",
     "shootoff",
     "tie_break_manual",
+    "tie_shared_place",
 ]
 
 
@@ -162,7 +163,8 @@ class NoteItem(_Frozen):
     Seriensummen nicht rechnen), `tens_optional` (Zehner/Innenzehner freiwillig, aber für den
     Gleichstand gebraucht), `competition_time_total` (gemeinsame Wettkampfzeit), `max_score`
     (Höchstergebnis: gleicher Platz), `max_score_shootoff` (Höchstergebnis: Stechen), `shootoff`
-    (Stechen bis Platz N), `tie_break_manual` (ab einem Kriterium entscheidet ein Mensch)."""
+    (Stechen bis Platz N), `tie_break_manual` (ab einem Kriterium entscheidet ein Mensch),
+    `tie_shared_place` (ab dem Grenzplatz nennt die Wertung kein Kriterium: gleicher Platz)."""
 
     kind: NoteKind
     text: str
@@ -263,6 +265,19 @@ class TieBreakerItem(_Frozen):
     text: str
 
 
+def _manual_split(
+    defn: Definition, chain: tuple[list[str], str | None]
+) -> tuple[list[str], str | None]:
+    """Kürzt die gerechnete Kette am ersten Kriterium, das es bei dieser Definition grundsätzlich
+    nicht gibt (z. B. `zehntel_gesamt` bei ganzen Ringen, `innenzehner` bei Zehntelwertung): Die
+    Rangliste entscheidet dort nicht (`tie_reason="manual"`), die Maske sagt es vorab."""
+    evaluated, manual_from = chain
+    for index, criterion in enumerate(evaluated):
+        if not criterion_capturable(defn, criterion):
+            return evaluated[:index], criterion
+    return evaluated, manual_from
+
+
 def _tie_items(criteria: list[str]) -> list[TieBreakerItem]:
     return [TieBreakerItem(id=c, text=criterion_text(c) or c) for c in criteria]
 
@@ -314,7 +329,7 @@ def describe_form(definition: Mapping[str, Any] | Definition, capture_mode: str)
     defn = load_definition(definition)
     sections = [_section_form(defn, plan, mode) for plan in defn.sections]
     ring_sections = [plan for plan in defn.sections if plan.rings]
-    evaluated, manual_from = defn.tie_chain
+    evaluated, manual_from = _manual_split(defn, defn.tie_chain)
     notes = _Notes()
     if defn.tenths and ring_sections:
         notes.add(
@@ -345,7 +360,7 @@ def describe_form(definition: Mapping[str, Any] | Definition, capture_mode: str)
             notes.add(
                 "tens_optional",
                 "Zehner und Innenzehner sind freiwillig, werden aber für den Gleichstand gebraucht."
-                if not defn.tenths
+                if not defn.tenths and "innenzehner" in defn.tie_breakers
                 else "Zehner sind freiwillig, werden aber für den Gleichstand gebraucht.",
             )
     if defn.competition_time_total_s is not None:
@@ -373,6 +388,8 @@ def describe_form(definition: Mapping[str, Any] | Definition, capture_mode: str)
         )
     until = defn.scoring.gleichstand_bis_platz
     after = defn.tie_chain_after
+    if after is not None:
+        after = _manual_split(defn, after)
     if manual_from is not None:
         scope = f" (Plätze bis {until})" if until is not None else ""
         notes.add(
@@ -387,6 +404,12 @@ def describe_form(definition: Mapping[str, Any] | Definition, capture_mode: str)
             "manuell entscheiden (rechnet der Server nicht).",
         )
     tie_after = list(defn.scoring.gleichstand_danach or []) if until else []
+    if until is not None and not tie_after:
+        notes.add(
+            "tie_shared_place",
+            f"Gleichstand ab Platz {until + 1}: gleicher Platz (die Wertung nennt dafür kein "
+            "Kriterium).",
+        )
     return FormDescription(
         variant_id=defn.variant_id,
         variant_name=defn.variant_name,
