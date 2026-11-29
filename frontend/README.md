@@ -52,12 +52,12 @@ src/
 
 Schiesshub hat zwei Ebenen:
 
-| Ebene | Für Nutzer | Im Code | Beispiel |
-|---|---|---|---|
-| Modul | „Modul“, im Kachelmenü neben der Wortmarke | `AppManifest` (`src/app/apps.ts`), Liste in `src/modules/apps.ts` | Turniere, Anzeige |
-| Station / Bereich | Einträge in der Kopfzeile | `ModulManifest` (`src/app/modul.ts`), Liste in `src/modules/index.ts` | Anmeldung, Erfassung, Anzeigen |
+| Ebene             | Für Nutzer                                 | Im Code                                                               | Beispiel                       |
+| ----------------- | ------------------------------------------ | --------------------------------------------------------------------- | ------------------------------ |
+| Modul             | „Modul“, im Kachelmenü neben der Wortmarke | `AppManifest` (`src/app/apps.ts`), Liste in `src/modules/apps.ts`     | Turniere, Anzeige              |
+| Station / Bereich | Einträge in der Kopfzeile                  | `ModulManifest` (`src/app/modul.ts`), Liste in `src/modules/index.ts` | Anmeldung, Erfassung, Anzeigen |
 
-Jede Station nennt ihr Modul im Feld `app` (`null` = Plattform, z. B. System). Die Kopfzeile zeigt die Stationen des aktiven Moduls; das Kachelmenü wechselt das Modul und führt zur zuletzt benutzten Station. Jedes Modul hat ein eigenes Icon, das keine andere App und keine eigene Station nutzt (Test in `app/apps.test.tsx`). Welche Module eingeschaltet sind, meldet `GET /api/v1/apps`; ohne Antwort gelten alle als eingeschaltet.
+Jede Station nennt ihr Modul im Feld `app` (`null` = Plattform, z. B. System). Die Startseite (`/`) zeigt die Module, die die Rolle sieht, je als Karte mit ihren Stationen; die Karte führt zur ersten Station des Moduls (bei Turniere die Übersicht `/turniere` mit dem Ablauf). Die Kopfzeile zeigt die Stationen des aktiven Moduls; das Kachelmenü wechselt das Modul und führt zur zuletzt benutzten Station. Jedes Modul hat ein eigenes Icon, das keine andere App und keine eigene Station nutzt (Test in `app/apps.test.tsx`). Welche Module eingeschaltet sind, meldet `GET /api/v1/apps`; ohne Antwort gelten alle als eingeschaltet.
 
 **Ein neues Modul:** Eintrag in `src/modules/apps.ts` (Kennung wie im Backend `app/apps.py`, eigenes Icon), Texte `app.titel` und `app.zweck` in seiner Sprachdatei, dann die Stationen mit `app: "<kennung>"` anlegen (unten).
 

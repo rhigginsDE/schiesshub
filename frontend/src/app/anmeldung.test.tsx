@@ -61,9 +61,7 @@ describe("Anmelde-Zustand", () => {
       "/tournaments": [],
     });
     renderApp("/");
-    expect(
-      await screen.findByRole("heading", { name: "So läuft dein Turnier" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Deine Module" })).toBeInTheDocument();
     expect(await screen.findByText("Ersteinrichtung ausstehend")).toBeInTheDocument();
   });
 

@@ -50,8 +50,9 @@
   "start": {
     "ueberschrift": "So läuft dein Turnier",
     "einleitung": "Fünf Schritte vom Turnier bis zur Ergebnisliste. Der markierte Schritt ist als Nächstes dran.",
-    "stationen_ueberschrift": "Station wählen",
-    "stationen_einleitung": "Jedes Gerät im Schützenhaus öffnet die Station, an der es steht.",
+    "module_ueberschrift": "Deine Module",
+    "module_einleitung": "Wähle, woran du arbeitest. Du siehst die Module, die deine Rolle nutzen darf.",
+    "module_liste": "Module",
     "auswahl_hinweis": "Der Ablauf und die Stationen auf diesem Gerät arbeiten in diesem Turnier.",
     "weitere": "Weitere Bereiche",
     "offline": "Keine Verbindung zum Server. Du siehst den zuletzt geladenen Stand; er aktualisiert sich von selbst, sobald der Server wieder antwortet.",
@@ -59,7 +60,6 @@
     "einleitung_eigene": "Das sind die Schritte, die du an diesem Gerät übernimmst. Der markierte ist als Nächstes dran.",
     "keine_aufgabe_titel": "Dir ist noch keine Aufgabe zugeteilt",
     "keine_aufgabe_text": "Deine Rolle erlaubt hier noch keine Station. Sprich die Turnierleitung an: Sie gibt deiner Rolle unter System → Benutzer & Rollen die nötigen Rechte.",
-    "zur_station": "{{titel}} öffnen",
     "gruppe_plattform": "Für alle Module"
   },
   "ablauf": {

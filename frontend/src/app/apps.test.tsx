@@ -144,26 +144,58 @@ describe("Modulwechsel in der Kopfzeile", () => {
   });
 });
 
-describe("Startseite nach Modulen", () => {
-  it("Weitere Bereiche stehen in Gruppen je Modul, System unter „Für alle Module“", async () => {
+describe("Startseite: Modulübersicht", () => {
+  it("zeigt jedes Modul als Karte mit seinen Stationen, System unter „Für alle Module“", async () => {
     apiAttrappe({ "/health": HEALTH, "/auth/status": OFFEN, "/tournaments": [] });
     renderApp("/");
-    const weitere = (await screen.findByRole("heading", { name: "Weitere Bereiche" }))
-      .parentElement as HTMLElement;
-    const gruppen = within(weitere).getAllByRole("heading", { level: 3 });
-    expect(gruppen.map((kopf) => kopf.textContent)).toEqual(["Turniere", "Für alle Module"]);
-    const plattform = within(weitere).getByRole("region", { name: "Für alle Module" });
+    expect(await screen.findByRole("heading", { name: "Deine Module", level: 1 })).toBeVisible();
+    const liste = screen.getByRole("list", { name: "Module" });
+    const karten = within(liste).getAllByRole("heading", { level: 2 });
+    expect(karten.map((kopf) => kopf.textContent)).toEqual(["Turniere", "Anzeige"]);
+    // Die Karte führt zur Übersicht von Turniere, die Stationen stehen darunter.
+    expect(within(liste).getByRole("link", { name: "Turniere" })).toHaveAttribute(
+      "href",
+      "/turniere",
+    );
+    const turniere = within(liste).getByRole("list", { name: "Stationen in Turniere" });
+    expect(within(turniere).getByRole("link", { name: "Anmeldung" })).toHaveAttribute(
+      "href",
+      "/anmeldung",
+    );
+    // Der Ablauf steht nicht mehr auf der Startseite.
+    expect(screen.queryByRole("heading", { name: "So läuft dein Turnier" })).toBeNull();
+    const plattform = screen.getByRole("region", { name: "Für alle Module" });
     expect(within(plattform).getByText("System")).toBeInTheDocument();
   });
 
-  it("ohne Leserecht für Turniere: Stationsauswahl je Modul", async () => {
+  it("ohne Leserecht für Turniere: nur die Module und Stationen, die die Rolle sieht", async () => {
     apiAttrappe({
       "/health": HEALTH,
       "/auth/status": mitRolle("Hallensprecher", ["display.control", "start.read", "start.call"]),
     });
     renderApp("/");
-    expect(await screen.findByRole("heading", { name: "Station wählen" })).toBeInTheDocument();
-    const koepfe = screen.getAllByRole("heading", { level: 2 }).map((kopf) => kopf.textContent);
-    expect(koepfe).toEqual(expect.arrayContaining(["Turniere", "Anzeige"]));
+    const liste = await screen.findByRole("list", { name: "Module" });
+    const koepfe = within(liste)
+      .getAllByRole("heading", { level: 2 })
+      .map((kopf) => kopf.textContent);
+    expect(koepfe).toEqual(["Turniere", "Anzeige"]);
+    // Turniere führt zur einzigen Station dieser Rolle, dem Schießstand.
+    expect(within(liste).getByRole("link", { name: "Turniere" })).toHaveAttribute(
+      "href",
+      "/erfassung/stand",
+    );
+    expect(within(liste).queryByRole("link", { name: "Übersicht" })).toBeNull();
+  });
+});
+
+describe("Turniere → Übersicht", () => {
+  it("Weitere Bereiche zeigen nur Bereiche von Turniere", async () => {
+    apiAttrappe({ "/health": HEALTH, "/auth/status": OFFEN, "/tournaments": [] });
+    renderApp("/turniere");
+    expect(await screen.findByRole("heading", { name: "So läuft dein Turnier" })).toBeVisible();
+    const weitere = screen.getByRole("heading", { name: "Weitere Bereiche" })
+      .parentElement as HTMLElement;
+    expect(within(weitere).queryByText("System")).toBeNull();
+    expect(within(weitere).getAllByRole("link").length).toBeGreaterThan(0);
   });
 });

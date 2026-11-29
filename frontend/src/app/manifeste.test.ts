@@ -108,12 +108,17 @@ describe("Stationen", () => {
   const ids = (erlaubt: string[]) => stationenAus(module, sichtbar(erlaubt)).map((m) => m.id);
 
   it("der Stand wird zur Station, wenn die Erfassung fehlt", () => {
-    expect(ids(["start.call", "start.read", "tournament.read"])).toEqual(["turnier", "stand"]);
+    expect(ids(["start.call", "start.read", "tournament.read"])).toEqual([
+      "turniere",
+      "turnier",
+      "stand",
+    ]);
     expect(ids(["result.capture", "start.call", "start.read"])).toEqual(["erfassung"]);
   });
 
   it("die Kasse sieht die Anmeldung", () => {
     expect(ids(["entry.read", "entry.edit", "person.read", "tournament.read"])).toEqual([
+      "turniere",
       "turnier",
       "anmeldung",
     ]);

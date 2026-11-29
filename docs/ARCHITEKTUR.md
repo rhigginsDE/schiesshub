@@ -69,10 +69,12 @@ Schiesshub ist in Module gegliedert, damit es neben Turnieren später auch den V
 | Ebene | Backend | Frontend |
 |---|---|---|
 | Plattform | `auth`, `backup`, `system` (`ModuleManifest.app = None`) | App-Shell, System |
-| Modul | `app/apps.py` (`APPS`), Zuordnung über `ModuleManifest.app` | `AppManifest` in `src/modules/apps.ts`, Kachelmenü |
+| Modul | `app/apps.py` (`APPS`), Zuordnung über `ModuleManifest.app` | `AppManifest` in `src/modules/apps.ts`, Startseite (Modulübersicht), Kachelmenü |
 | Station | Fachpaket mit Router | `ModulManifest` mit `app` |
 
 Heute gibt es zwei Module: **Turniere** (alles rund um Turnier und Vereinsmeisterschaft) und **Anzeige**. `GET /api/v1/apps` nennt sie mit Titel, Zweck, Reihenfolge, Fachpaketen und `enabled`. Ausschalten ist vorbereitet (Einstellung `apps` mit `disabled`), einen Schalter gibt es noch nicht. Personen, Vereine und der Disziplin-Katalog gehören vorerst zu Turniere; braucht ein weiteres Modul sie, werden sie gemeinsame Grunddaten der Plattform.
+
+Die Startseite (`/`) zeigt die Module, die die Rolle sieht, mit ihren Stationen. Jedes Modul hat eine eigene Einstiegsseite als erste Station; bei Turniere ist das die Übersicht `/turniere` mit dem Ablauf des gewählten Turniers.
 
 ### Anzeige: Szenen-Register
 
