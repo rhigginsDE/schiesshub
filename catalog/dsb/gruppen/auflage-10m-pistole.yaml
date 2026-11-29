@@ -28,6 +28,10 @@ wertung:
   # hoechstergebnis_gleicher_rang nicht gesetzt: Bei 327,0 sind alle Zehnerserien gleich, die Kette ergibt ohnehin
   #   gleichen Platz; 9.4.3 (Stechen) gilt nur bei voller Ringwertung.
   gleichstand: ["letzte_serie_rueckwaerts"]
+  # Kette oben nach SpO 9.4.1 nur für Plätze 1–6. Ab Platz 7: SpO 0.12.1 Nr. 1–3, danach geteilter Platz, keine Zehntel
+  # (Annahme nach Inhaber-Entscheidung 29.11.2026; Regelfrage an den DSB zu „Ausnahme Auflagewettbewerbe“ in 0.12.1 Nr. 4).
+  gleichstand_bis_platz: 6
+  gleichstand_danach: ["letzte_serie_rueckwaerts", "zehner", "neuner_abwaerts", "innenzehner"]
   # geprüft 2026-11-25 (zweite Prüfung): alle Werte gegen 0.21, Tabelle Teil 9 S. 8–9, 9.1–9.4, Teil 15 S. 2–4.
   geprueft: false # offen: Zehntel als Katalogvorgabe (SpO 9.4 nur DM/LM), Inhaberentscheidung; sonst alle Werte belegt (2. Prüfung 2026-11-25)
 ablaeufe:

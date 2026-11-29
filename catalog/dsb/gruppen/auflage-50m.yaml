@@ -27,6 +27,10 @@ wertung:
   #   bei voller Ringwertung. Bei ganzen Ringen (unterhalb LM) gilt die Kette der vollen Ringwertung aus 9.4.1;
   #   das Format kann die Kette nicht an die Zehntel-Einstellung koppeln (siehe Prüfbericht, Formatbedarf).
   gleichstand: ["letzte_serie_rueckwaerts"]
+  # Kette oben nach SpO 9.4.1 nur für Plätze 1–6. Ab Platz 7: SpO 0.12.1 Nr. 1–3, danach geteilter Platz, keine Zehntel
+  # (Annahme nach Inhaber-Entscheidung 29.11.2026; Regelfrage an den DSB zu „Ausnahme Auflagewettbewerbe“ in 0.12.1 Nr. 4).
+  gleichstand_bis_platz: 6
+  gleichstand_danach: ["letzte_serie_rueckwaerts", "zehner", "neuner_abwaerts", "innenzehner"]
   # Nicht geprüft: 1.43 gehört zur Gruppe und erbt zehntelwertung. 9.4 und die Tabelle Teil 9 nennen 1.43 nicht,
   #   Zehntel für 1.43 ist also keine SpO-Vorgabe (Inhaberentscheidung). Alle anderen Werte belegt (2. Prüfung 2026-11-25).
   geprueft: false

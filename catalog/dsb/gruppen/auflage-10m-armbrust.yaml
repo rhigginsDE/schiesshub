@@ -26,6 +26,10 @@ wertung:
   # hoechstergebnis_gleicher_rang bewusst nicht gesetzt: Bei 300 Ringen entscheidet ein Stechen (9.4.3, Teil 9
   #   S. 3), nicht 0.12.1 Satz 1. Das Format kann dieses Stechen nicht abbilden (Formatbedarf).
   gleichstand: ["letzte_serie_rueckwaerts", "zehner", "neuner_abwaerts", "innenzehner", "zehntel_gesamt"]
+  # Kette oben nach SpO 9.4.1 nur für Plätze 1–6. Ab Platz 7: SpO 0.12.1 Nr. 1–3, danach geteilter Platz, keine Zehntel
+  # (Annahme nach Inhaber-Entscheidung 29.11.2026; Regelfrage an den DSB zu „Ausnahme Auflagewettbewerbe“ in 0.12.1 Nr. 4).
+  gleichstand_bis_platz: 6
+  gleichstand_danach: ["letzte_serie_rueckwaerts", "zehner", "neuner_abwaerts", "innenzehner"]
   stechen_bei_hoechstergebnis: true # SpO 9.4.3 (Teil 9 S. 3): bei 300 Ringen entscheidet ein Stechen
   # geprüft 2026-11-25 (zweite Prüfung): alle Werte gegen 0.21 (Teil 0 S. 85), Tabelle Teil 9 S. 8, 9.1–9.4, 9.7.
   geprueft: true
