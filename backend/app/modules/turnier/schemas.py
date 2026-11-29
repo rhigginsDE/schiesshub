@@ -696,3 +696,10 @@ class AnnouncementDocument(BaseModel):
     # Startgeld): der Satz des Verbands, wenn alle Katalog-Wettbewerbe aus einem Verband sind,
     # sonst der Standardsatz. Jeder Wettbewerb trägt zusätzlich seinen eigenen (`terms`).
     terms: Begriffe
+
+
+class FormPreviewRequest(StrictModel):
+    """Maskenbeschreibung für eine noch nicht gespeicherte Definition (Turnier-Editor)."""
+
+    definition: CompetitionDefinition
+    capture_mode: CaptureMode

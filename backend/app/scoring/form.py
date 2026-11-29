@@ -149,6 +149,7 @@ NoteKind = Literal[
     "tens_optional",
     "competition_time_total",
     "max_score",
+    "max_score_shootoff",
     "shootoff",
     "tie_break_manual",
 ]
@@ -160,8 +161,8 @@ class NoteItem(_Frozen):
     `tenths` (Zehntelwertung), `tie_break_series_sum` (ein Gleichstandskriterium lässt sich aus
     Seriensummen nicht rechnen), `tens_optional` (Zehner/Innenzehner freiwillig, aber für den
     Gleichstand gebraucht), `competition_time_total` (gemeinsame Wettkampfzeit), `max_score`
-    (Höchstergebnis: gleicher Platz), `shootoff` (Stechen bis Platz N), `tie_break_manual`
-    (ab einem Kriterium entscheidet ein Mensch)."""
+    (Höchstergebnis: gleicher Platz), `max_score_shootoff` (Höchstergebnis: Stechen), `shootoff`
+    (Stechen bis Platz N), `tie_break_manual` (ab einem Kriterium entscheidet ein Mensch)."""
 
     kind: NoteKind
     text: str
@@ -255,6 +256,17 @@ class SectionForm(_Frozen):
     """`probeschuesse`: Zahl der Probeschüsse oder „unbegrenzt“ (Hinweis)."""
 
 
+class TieBreakerItem(_Frozen):
+    """Gleichstandskriterium mit Wortlaut, in der Reihenfolge der Kette."""
+
+    id: str
+    text: str
+
+
+def _tie_items(criteria: list[str]) -> list[TieBreakerItem]:
+    return [TieBreakerItem(id=c, text=criterion_text(c) or c) for c in criteria]
+
+
 class FormDescription(_Frozen):
     variant_id: str
     variant_name: str
@@ -291,6 +303,10 @@ class FormDescription(_Frozen):
     """Wie `tie_breakers_manual_from` für `tie_breakers_after`."""
     shootoff_at_max_score: bool = False
     """`stechen_bei_hoechstergebnis`: Gleichstand beim Höchstergebnis entscheidet ein Stechen."""
+    tie_breakers_items: list[TieBreakerItem] = []
+    """`tie_breakers` in derselben Reihenfolge, mit Wortlaut (zum Anzeigen der Kette)."""
+    tie_breakers_after_items: list[TieBreakerItem] = []
+    """`tie_breakers_after` in derselben Reihenfolge, mit Wortlaut."""
 
 
 def describe_form(definition: Mapping[str, Any] | Definition, capture_mode: str) -> FormDescription:
@@ -346,7 +362,7 @@ def describe_form(definition: Mapping[str, Any] | Definition, capture_mode: str)
         )
     if defn.scoring.stechen_bei_hoechstergebnis and defn.max_score is not None:
         notes.add(
-            "shootoff",
+            "max_score_shootoff",
             f"Höchstergebnis ({format_number(defn.max_score)} {defn.unit}): bei "
             "Ergebnisgleichheit entscheidet ein Stechen, nicht die Gleichstandsregel.",
         )
@@ -370,6 +386,7 @@ def describe_form(definition: Mapping[str, Any] | Definition, capture_mode: str)
             f"Gleichstand ab Platz {until + 1} ab „{criterion_text(after[1])}“ nach Sportordnung "
             "manuell entscheiden (rechnet der Server nicht).",
         )
+    tie_after = list(defn.scoring.gleichstand_danach or []) if until else []
     return FormDescription(
         variant_id=defn.variant_id,
         variant_name=defn.variant_name,
@@ -392,10 +409,12 @@ def describe_form(definition: Mapping[str, Any] | Definition, capture_mode: str)
         tie_breakers_evaluated=evaluated,
         tie_breakers_manual_from=manual_from,
         tie_breakers_until_place=until,
-        tie_breakers_after=list(defn.scoring.gleichstand_danach or []) if until else [],
+        tie_breakers_after=tie_after,
         tie_breakers_after_evaluated=after[0] if after is not None else [],
         tie_breakers_after_manual_from=after[1] if after is not None else None,
         shootoff_at_max_score=bool(defn.scoring.stechen_bei_hoechstergebnis),
+        tie_breakers_items=_tie_items(defn.tie_breakers),
+        tie_breakers_after_items=_tie_items(tie_after),
     )
 
 

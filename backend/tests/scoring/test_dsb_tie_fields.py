@@ -210,7 +210,7 @@ def test_max_score_shootoff_in_form_and_terms() -> None:
     form = describe_form(_max_shootoff(), "shot")
     assert form.shootoff_at_max_score
     assert any(
-        item.kind == "shootoff" and item.text.startswith("Höchstergebnis (40 Ringe)")
+        item.kind == "max_score_shootoff" and item.text.startswith("Höchstergebnis (40 Ringe)")
         for item in form.note_items
     )
     assert not describe_form(ring_definition(), "shot").shootoff_at_max_score

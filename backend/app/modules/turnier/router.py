@@ -1,6 +1,7 @@
 """HTTP-Schnittstelle des Moduls `turnier`."""
 
-from typing import Annotated
+from collections.abc import Mapping
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Request, Response, status
@@ -9,6 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import SessionDep
+from app.core.errors import ConflictError
 from app.core.events import EventHubDep
 from app.core.security import Actor, require
 from app.modules.turnier import announcement, copying, practice, service, tournament_templates
@@ -16,6 +18,7 @@ from app.modules.turnier.models import Competition, Range, Tournament, Tournamen
 from app.modules.turnier.schemas import (
     Announcement,
     AnnouncementDocument,
+    CaptureMode,
     CatalogDiffOut,
     ClassCreate,
     ClassImport,
@@ -26,6 +29,7 @@ from app.modules.turnier.schemas import (
     CompetitionUpdate,
     CopiedCompetitionOut,
     DefinitionReset,
+    FormPreviewRequest,
     Order,
     PracticeExistsOut,
     RangeCreate,
@@ -43,6 +47,7 @@ from app.modules.turnier.schemas import (
     TournamentTemplateOut,
     TournamentUpdate,
 )
+from app.scoring import DefinitionError, FormDescription, describe_form
 
 PERMISSION_READ = "tournament.read"
 PERMISSION_EDIT = "tournament.edit"
@@ -695,6 +700,63 @@ async def get_revision(
 ) -> RevisionOut:
     item = await service.get_revision(session, tournament_id, competition_id, revision)
     return RevisionOut.model_validate(item)
+
+
+FORM_DESCRIPTION = (
+    "Maskenbeschreibung der Wertung (wie in der Erfassung, ohne Start): Abschnitte und Felder, "
+    "Hinweise mit Art (`note_items`), Gleichstandskette mit Wortlaut (`tie_breakers_items`, "
+    "`tie_breakers_after_items`, `tie_breakers_until_place`), Stechen (`shootoff_until_place`, "
+    "`shootoff_at_max_score`). Texte kommen fertig vom Server."
+)
+
+
+def _scoring_part(definition: Mapping[str, Any]) -> dict[str, Any]:
+    """Nur Variante und Wertung; Herkunft und Beschreibung braucht die Wertung nicht."""
+    return {"variant": definition["variant"], "scoring": definition["scoring"]}
+
+
+@router.get(
+    f"{COMPETITION}/form",
+    summary="Maskenbeschreibung eines Wettbewerbs",
+    description=(
+        FORM_DESCRIPTION + " `capture_mode` wählt die Darstellung; ohne Angabe gilt die des "
+        "Wettbewerbs. 409, wenn sich die gespeicherte Definition nicht werten lässt."
+    ),
+    responses=NOT_FOUND,
+)
+async def get_competition_form(
+    tournament_id: UUID,
+    competition_id: UUID,
+    session: SessionDep,
+    _: Reader,
+    capture_mode: CaptureMode | None = None,
+) -> FormDescription:
+    item = await service.get_competition(session, tournament_id, competition_id)
+    try:
+        return describe_form(_scoring_part(item.definition), capture_mode or item.capture_mode)
+    except DefinitionError as exc:
+        raise ConflictError(
+            f"Die Definition des Wettbewerbs lässt sich nicht werten: {exc}."
+        ) from exc
+
+
+@router.post(
+    f"{COMPETITIONS}/form-preview",
+    summary="Maskenbeschreibung für eine ungespeicherte Definition",
+    description=(
+        FORM_DESCRIPTION + " Speichert nichts. 422, wenn sich die Definition nicht werten lässt."
+    ),
+    responses=NOT_FOUND,
+)
+async def preview_competition_form(
+    tournament_id: UUID, data: FormPreviewRequest, session: SessionDep, _: Editor
+) -> FormDescription:
+    await service.get_tournament(session, tournament_id)
+    try:
+        stored = data.definition.model_dump(mode="json", exclude_none=True)
+        return describe_form(_scoring_part(stored), data.capture_mode)
+    except DefinitionError as exc:
+        raise service.InvalidError(f"Die Definition lässt sich nicht werten: {exc}.") from exc
 
 
 @router.get(
