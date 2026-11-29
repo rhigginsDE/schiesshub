@@ -143,42 +143,52 @@ function TurnierZeile({ turnier }: { turnier: Turnier }) {
         <StatusChip status={turnier.status} />
         {uebung && <UebungChip />}
       </span>
-      <div className={s.zeilenAktionen}>
-        <Button
-          variant="default"
-          onClick={() =>
-            void navigate({ to: EINRICHTEN_PFAD, params: { turnierId: turnier.id }, search: {} })
-          }
-        >
-          {t("liste.oeffnen")}
-        </Button>
-        {darfBearbeiten && (
+      {/* Feste Plätze je Knopf: Fehlt ein Knopf, bleibt sein Platz leer, damit alle Zeilen
+          dieselben Spalten haben (Raster in turnier.module.css). */}
+      <div className={s.listenAktionen}>
+        <span className={s.knopfPlatz}>
           <Button
             variant="default"
-            leftSection={<Copy aria-hidden />}
-            aria-label={t("liste.kopieren_lang", { name: turnier.name })}
-            title={t("liste.kopieren_lang", { name: turnier.name })}
-            onClick={() => setKopieren(true)}
+            onClick={() =>
+              void navigate({ to: EINRICHTEN_PFAD, params: { turnierId: turnier.id }, search: {} })
+            }
           >
-            {t("liste.kopieren")}
+            {t("liste.oeffnen")}
           </Button>
-        )}
-        <StatusAktionen turnier={turnier} darstellung="menue" />
-        {(turnier.status === "draft" || uebung) && darfBearbeiten && (
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            size={40}
-            aria-label={t("liste.loeschen", { name: turnier.name })}
-            title={t("liste.loeschen", { name: turnier.name })}
-            onClick={() => {
-              loeschen.reset();
-              setFrage(true);
-            }}
-          >
-            <Trash2 aria-hidden />
-          </ActionIcon>
-        )}
+        </span>
+        <span className={s.knopfPlatz}>
+          {darfBearbeiten && (
+            <Button
+              variant="default"
+              leftSection={<Copy aria-hidden />}
+              aria-label={t("liste.kopieren_lang", { name: turnier.name })}
+              title={t("liste.kopieren_lang", { name: turnier.name })}
+              onClick={() => setKopieren(true)}
+            >
+              {t("liste.kopieren")}
+            </Button>
+          )}
+        </span>
+        <span className={s.knopfPlatz}>
+          <StatusAktionen turnier={turnier} darstellung="menue" />
+        </span>
+        <span className={s.knopfPlatz}>
+          {(turnier.status === "draft" || uebung) && darfBearbeiten && (
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size={40}
+              aria-label={t("liste.loeschen", { name: turnier.name })}
+              title={t("liste.loeschen", { name: turnier.name })}
+              onClick={() => {
+                loeschen.reset();
+                setFrage(true);
+              }}
+            >
+              <Trash2 aria-hidden />
+            </ActionIcon>
+          )}
+        </span>
       </div>
       {kopieren && (
         <TurnierAnlegen offen vorbild={turnier.id} onSchliessen={() => setKopieren(false)} />
