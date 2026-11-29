@@ -78,12 +78,18 @@ export interface GleichstandTeil {
   kriterien: readonly { id: string; text: string }[];
 }
 
-/** Die Kette, mit `tie_breakers_until_place` in zwei Teile geteilt. */
+/**
+ * Die Kette, mit `tie_breakers_until_place` in zwei Teile geteilt. Nennt die Wertung ab Platz N+1
+ * kein Kriterium und sagt der Server das selbst (`tie_shared_place`), entfällt der leere zweite
+ * Teil: Der Servertext steht dann bei den Notizen.
+ */
 export function gleichstandTeile(form: Maskenbeschreibung): GleichstandTeil[] {
   const bis = form.tie_breakers_until_place ?? null;
   if (bis === null) return [{ art: "alle", platz: null, kriterien: form.tie_breakers_items }];
-  return [
-    { art: "bis", platz: bis, kriterien: form.tie_breakers_items },
-    { art: "ab", platz: bis + 1, kriterien: form.tie_breakers_after_items },
-  ];
+  const teile: GleichstandTeil[] = [{ art: "bis", platz: bis, kriterien: form.tie_breakers_items }];
+  const gleicherPlatz = form.note_items.some((notiz) => notiz.kind === "tie_shared_place");
+  if (form.tie_breakers_after_items.length > 0 || !gleicherPlatz) {
+    teile.push({ art: "ab", platz: bis + 1, kriterien: form.tie_breakers_after_items });
+  }
+  return teile;
 }

@@ -5568,14 +5568,15 @@ export interface components {
          *     Seriensummen nicht rechnen), `tens_optional` (Zehner/Innenzehner freiwillig, aber für den
          *     Gleichstand gebraucht), `competition_time_total` (gemeinsame Wettkampfzeit), `max_score`
          *     (Höchstergebnis: gleicher Platz), `max_score_shootoff` (Höchstergebnis: Stechen), `shootoff`
-         *     (Stechen bis Platz N), `tie_break_manual` (ab einem Kriterium entscheidet ein Mensch).
+         *     (Stechen bis Platz N), `tie_break_manual` (ab einem Kriterium entscheidet ein Mensch),
+         *     `tie_shared_place` (ab dem Grenzplatz nennt die Wertung kein Kriterium: gleicher Platz).
          */
         NoteItem: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "tenths" | "tie_break_series_sum" | "tens_optional" | "competition_time_total" | "max_score" | "max_score_shootoff" | "shootoff" | "tie_break_manual";
+            kind: "tenths" | "tie_break_series_sum" | "tens_optional" | "competition_time_total" | "max_score" | "max_score_shootoff" | "shootoff" | "tie_break_manual" | "tie_shared_place";
             /** Text */
             text: string;
         };

@@ -161,6 +161,25 @@ describe("Bei Gleichstand (Wettbewerb einrichten)", () => {
     expect(screen.queryByRole("list", { name: "Ab Platz 4" })).toBeNull();
   });
 
+  it("ab Platz N+1 mit Servertext „gleicher Platz“: kein leerer Teil, nur der Text des Servers", async () => {
+    const text = "Gleichstand ab Platz 4: gleicher Platz (die Wertung nennt dafür kein Kriterium).";
+    api({
+      [`GET ${FORM}?capture_mode=series`]: () =>
+        antwort(
+          200,
+          maske({
+            tie_breakers_until_place: 3,
+            tie_breakers_after_items: [],
+            note_items: [{ kind: "tie_shared_place", text }],
+          }),
+        ),
+    });
+    zeige({ ...gespeichert(), capture_mode: "series" });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByText("Ab Platz 4")).toBeNull();
+    expect(screen.queryByText("Für diese Plätze nennt die Wertung keine Kriterien.")).toBeNull();
+  });
+
   it("409: kurzer Hinweis mit der Erklärung des Servers", async () => {
     api({
       [`GET ${FORM}?capture_mode=series`]: () =>
