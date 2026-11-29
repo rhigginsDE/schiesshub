@@ -38,6 +38,10 @@ export type Definition = Schemas["CompetitionDefinition"];
 export type Erfassungsart = Wettbewerb["capture_mode"];
 export type MehrfachRegel = Wettbewerb["multi_start_rule"];
 export type Planung = Wettbewerb["planning"];
+/** Maskenbeschreibung der Wertung (wie in der Erfassung): `GET …/competitions/{id}/form`. */
+export type Maskenbeschreibung = Schemas["FormDescription"];
+/** Hinweis der Maske mit Art (`note_items`). */
+export type MaskenNotiz = Schemas["NoteItem"];
 
 export const STATUS_FOLGE: readonly TurnierStatus[] = ["draft", "active", "closed"];
 export const VORLAGEN: readonly Vorlage[] = ["open", "club_championship", "custom"];

@@ -258,3 +258,118 @@
   font-weight: 600;
   color: var(--sh-text);
 }
+
+/* ---------- Bei Gleichstand (Texte vom Server) ---------- */
+.gleichstand {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--sh-linie);
+  border-radius: var(--sh-radius-m);
+  min-width: 0;
+  transition: opacity 150ms ease-out;
+}
+
+/* Ungespeicherte Änderung: Der letzte Stand bleibt blass stehen, bis die Vorschau da ist. */
+.gleichstand[data-veraltet] {
+  opacity: 0.6;
+}
+
+.gleichstandTeil {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gleichstandTeilTitel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sh-text);
+}
+
+.gleichstandKette {
+  margin: 0;
+  padding-left: 1.8em;
+  list-style: decimal outside;
+  font-size: 14px;
+  color: var(--sh-text-weich);
+  overflow-wrap: anywhere;
+}
+
+.gleichstandKette li + li {
+  margin-top: 2px;
+}
+
+.gleichstandKette li::marker {
+  font-family: var(--sh-font-mono);
+  color: var(--sh-text-gedaempft);
+}
+
+.gleichstandLeer {
+  font-size: 14px;
+  color: var(--sh-text-gedaempft);
+}
+
+.gleichstandNotizen {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px dashed var(--sh-linie);
+  list-style: none;
+  font-size: 13px;
+  color: var(--sh-text-gedaempft);
+  overflow-wrap: anywhere;
+}
+
+.gleichstandNotiz {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.gleichstandNotiz[data-offen] {
+  color: var(--sh-text-weich);
+}
+
+.gleichstandNotiz svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--sh-info);
+}
+
+.gleichstandMeldung {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--sh-text-weich);
+}
+
+.gleichstandMeldung svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--sh-warn);
+}
+
+.gleichstandDetail {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--sh-text-gedaempft);
+}
+
+.gleichstandLaedt {
+  display: grid;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gleichstand {
+    transition: none;
+  }
+}

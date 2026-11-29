@@ -20,6 +20,7 @@ type Antwort = unknown | ((koerper: unknown) => Response | unknown);
 /**
  * Attrappe für `fetch` mit Methode: Schlüssel „METHODE /pfad“ (ohne `/api/v1`). Merkt sich alle
  * schreibenden Aufrufe mit Inhalt. Unbekannte Pfade antworten 404 wie eine fehlende Route.
+ * Die Maskenvorschau (`POST …/form-preview`) speichert nichts und zählt nicht als Schreiben.
  */
 function api(antworten: Record<string, Antwort>) {
   const geschrieben: { methode: string; pfad: string; inhalt: unknown }[] = [];
@@ -27,7 +28,9 @@ function api(antworten: Record<string, Antwort>) {
     const methode = (init?.method ?? "GET").toUpperCase();
     const pfad = String(eingabe).replace(/^\/api\/v1/, "");
     const inhalt = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
-    if (methode !== "GET") geschrieben.push({ methode, pfad, inhalt });
+    if (methode !== "GET" && !pfad.endsWith("/form-preview")) {
+      geschrieben.push({ methode, pfad, inhalt });
+    }
     const schluessel = `${methode} ${pfad}`;
     if (!(schluessel in antworten)) {
       return new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 });

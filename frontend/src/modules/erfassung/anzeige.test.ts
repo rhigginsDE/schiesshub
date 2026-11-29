@@ -194,7 +194,7 @@ describe("Notizen der Maske nach Art (note_items)", () => {
       tie_breakers_after_manual_from: null,
       shootoff_at_max_score: true,
       note_items: [
-        { kind: "shootoff", text: "Höchstergebnis auf Platz 1: Stechen" },
+        { kind: "max_score_shootoff", text: "Höchstergebnis auf Platz 1: Stechen" },
         { kind: "tie_break_manual", text: "Ab dem Kriterium Innenzehner entscheidest du." },
         // Art, die diese Version nicht kennt: bleibt mit ihrem Text stehen
         { kind: "neue_art" as never, text: "Neuer Hinweis des Servers" },

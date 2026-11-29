@@ -207,7 +207,12 @@ export function vorgaben(form: Formular): Vorgabe[] {
 // --- Notizen zur Maske ----------------------------------------------------------------------------
 
 /** Notizen zum Gleichstand und zur Platzierung: stehen beim Gesamtstand. */
-const GLEICHSTAND_ARTEN: readonly NotizArt[] = ["max_score", "shootoff", "tie_break_manual"];
+const GLEICHSTAND_ARTEN: readonly NotizArt[] = [
+  "max_score",
+  "max_score_shootoff",
+  "shootoff",
+  "tie_break_manual",
+];
 
 /**
  * Notizen des Servers (`form.note_items`) nach ihrem Platz in der Maske, erkannt an der Art:

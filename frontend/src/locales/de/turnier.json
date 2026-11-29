@@ -464,6 +464,18 @@
       "text": "Voreingestellt aus Katalog und Turnier. Nur ändern, wenn die Ausschreibung es verlangt.",
       "ungespeichert": "Ungespeicherte Änderung"
     },
+    "gleichstand": {
+      "titel": "Bei Gleichstand",
+      "reihenfolge": "Entscheidet der Reihe nach",
+      "bis_platz": "Platz 1 bis {{bis}}",
+      "ab_platz": "Ab Platz {{ab}}",
+      "keine_kriterien": "Für diese Plätze nennt die Wertung keine Kriterien.",
+      "notizen": "Hinweise zum Gleichstand",
+      "hinweis": "Hinweis",
+      "laedt": "Angaben zum Gleichstand werden geladen",
+      "nicht_berechenbar": "Mit diesen Angaben lässt sich die Wertung nicht berechnen.",
+      "vorschau_ungueltig": "Mit den ungespeicherten Angaben lässt sich der Gleichstand noch nicht zeigen. Prüfe den Ablauf."
+    },
     "name": "Name",
     "name_hilfe": "So steht der Wettbewerb auf Startzetteln und in der Anzeige.",
     "stand": "Schießstand",

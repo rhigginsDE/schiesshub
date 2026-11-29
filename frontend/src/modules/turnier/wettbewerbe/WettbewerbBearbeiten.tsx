@@ -51,6 +51,7 @@ import {
   wertungGeaendert,
 } from "../wettbewerbFormular";
 import { AblaufEditor } from "./AblaufEditor";
+import { Gleichstand } from "./Gleichstand";
 import { KatalogGeaendertHinweis } from "./KatalogStand";
 import w from "./wettbewerbe.module.css";
 
@@ -631,6 +632,9 @@ export function WettbewerbBearbeiten({
           </div>
         )}
       </section>
+
+      {/* Bei Gleichstand: Kette und Hinweise des Servers, auch für ungespeicherte Änderungen */}
+      <Gleichstand turnierId={turnier.id} wettbewerb={wettbewerb} werte={werte} />
 
       {/* Feste Knopfleiste: bleibt am unteren Rand sichtbar, solange der Wettbewerb offen ist */}
       <div className={w.fussLeiste}>
