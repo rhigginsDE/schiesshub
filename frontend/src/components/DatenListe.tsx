@@ -32,6 +32,8 @@ export interface Spalte<T> {
   zahl?: boolean;
   /** Am Handy den Spaltennamen vor dem Wert zeigen (Standard: ja; bei Chips meist überflüssig) */
   kartenTitel?: boolean;
+  /** Langer Text darf umbrechen (z. B. Details); sonst bleibt eine Nebenspalte einzeilig */
+  umbruch?: boolean;
 }
 
 /**
@@ -57,8 +59,27 @@ export interface DatenListeProps<T> {
   schluessel: (zeile: T) => string;
   spalten: Spalte<T>[];
   aktionen?: Aktion<T>[];
-  /** Ausgangssortierung; ohne Angabe die Reihenfolge der Daten */
+  /**
+   * Ausgangssortierung; ohne Angabe die Reihenfolge der Daten. Mit `onSortierung` gesteuert:
+   * dann gilt immer dieser Wert (z. B. zurücksetzen, wenn eine eigene Suche beginnt).
+   */
   sortierung?: Sortierung;
+  onSortierung?: (sortierung: Sortierung | undefined) => void;
+  /** Meldet die sichtbare Reihenfolge (nach Suche und Sortierung), z. B. für „Enter öffnet die oberste Zeile“ */
+  onSichtbar?: (zeilen: T[]) => void;
+  /**
+   * Gruppen mit Überschrift (z. B. je Wettbewerb). Die Gruppen stehen in der Reihenfolge ihres
+   * ersten Auftretens in `zeilen`; sortiert wird innerhalb jeder Gruppe.
+   */
+  gruppe?: (zeile: T) => { id: string; titel: ReactNode };
+  /** Daten werden neu geladen: Liste abgedunkelt, `aria-busy` */
+  laedt?: boolean;
+  /**
+   * Die ganze Zeile ist ein Ziel: Das Element mit `data-zeilenziel` (Link oder Knopf, meist in der
+   * Hauptspalte) wird über die Zeile gespannt. Knöpfe in den Aktionsplätzen und Elemente mit
+   * `data-ueber-zeile` (z. B. ein Chip mit Tooltip) bleiben bedienbar.
+   */
+  ganzeZeile?: boolean;
   /**
    * `false`, wenn die Reihenfolge selbst eine Aussage ist (Rangliste, Durchgänge, selbst
    * festgelegte Reihenfolge). Dann gibt es keine Sortierknöpfe.
@@ -114,9 +135,19 @@ export function DatenListe<T>({
   werkzeuge,
   kopfzeile = true,
   unterZeile,
+  onSortierung,
+  onSichtbar,
+  gruppe,
+  laedt,
+  ganzeZeile,
 }: DatenListeProps<T>) {
   const { t, i18n } = useTranslation();
-  const [sortierung, setSortierung] = useState<Sortierung | undefined>(start);
+  const [eigeneSortierung, setEigeneSortierung] = useState<Sortierung | undefined>(start);
+  const sortierung = onSortierung ? start : eigeneSortierung;
+  const setSortierung = (neu: Sortierung | undefined) => {
+    setEigeneSortierung(neu);
+    onSortierung?.(neu);
+  };
   const [eingabe, setEingabe] = useState("");
   const suchtext = useDeferredValue(eingabe);
   const [ansage, setAnsage] = useState("");
@@ -140,8 +171,23 @@ export function DatenListe<T>({
       const richtung = sortierung.richtung === "auf" ? 1 : -1;
       liste = liste.sort((a, b) => vergleiche(wert(a), wert(b), richtung));
     }
+    if (gruppe) {
+      // Stabil nach Gruppe ordnen; innerhalb der Gruppe bleibt die Sortierung.
+      const rang = new Map<string, number>();
+      for (const zeile of zeilen) {
+        const id = gruppe(zeile).id;
+        if (!rang.has(id)) rang.set(id, rang.size);
+      }
+      liste = liste.sort((a, b) => (rang.get(gruppe(a).id) ?? 0) - (rang.get(gruppe(b).id) ?? 0));
+    }
     return liste;
-  }, [zeilen, spalten, suchtext, sortierung, sortierbar]);
+  }, [zeilen, spalten, suchtext, sortierung, sortierbar, gruppe]);
+
+  const meldeSichtbar = useRef(onSichtbar);
+  meldeSichtbar.current = onSichtbar;
+  useEffect(() => {
+    meldeSichtbar.current?.(sichtbar);
+  }, [sichtbar]);
 
   const anzahl = sichtbar.length;
   const gesamt = zeilen.length;
@@ -237,7 +283,12 @@ export function DatenListe<T>({
       )}
 
       <div className={s.rahmen}>
-        <table className={s.tabelle} role={ROLLE.tabelle} aria-label={beschriftung}>
+        <table
+          className={laedt ? `${s.tabelle} ${s.laedt}` : s.tabelle}
+          role={ROLLE.tabelle}
+          aria-label={beschriftung}
+          aria-busy={laedt || undefined}
+        >
           <thead className={kopfzeile ? s.kopf : `${s.kopf} nur-screenreader`} role={ROLLE.gruppe}>
             <tr role={ROLLE.zeile}>
               {spalten.map((spalte) => {
@@ -287,21 +338,43 @@ export function DatenListe<T>({
             </tr>
           </thead>
           <tbody role={ROLLE.gruppe}>
-            {sichtbar.map((zeile) => {
+            {sichtbar.map((zeile, index) => {
               const id = schluessel(zeile);
               const unten = unterZeile?.(zeile);
+              const g = gruppe?.(zeile);
+              const neueGruppe =
+                g && (index === 0 || gruppe?.(sichtbar[index - 1] as T).id !== g.id);
+              const inGruppe = neueGruppe
+                ? sichtbar.filter((andere) => gruppe?.(andere).id === g.id).length
+                : 0;
               return (
                 <Fragment key={id}>
+                  {neueGruppe && (
+                    <tr role={ROLLE.zeile} className={s.gruppenKopf}>
+                      <th role={ROLLE.kopf} scope="colgroup" colSpan={spaltenZahl}>
+                        {g.titel}
+                        <span className={`${s.gruppenAnzahl} gedaempft`}>
+                          {t("liste.anzahl", { count: inGruppe, anzahl: zahl(inGruppe) })}
+                        </span>
+                      </th>
+                    </tr>
+                  )}
                   <tr
                     role={ROLLE.zeile}
-                    className={aktivId === id ? `${s.zeile} ${s.aktiv}` : s.zeile}
+                    className={[s.zeile, aktivId === id && s.aktiv, ganzeZeile && s.ganzeZeile]
+                      .filter(Boolean)
+                      .join(" ")}
                     aria-current={aktivId === id ? "true" : undefined}
                   >
                     {spalten.map((spalte) => (
                       <td
                         key={spalte.id}
                         role={ROLLE.zelle}
-                        className={[spalte.haupt && s.haupt, spalte.zahl && `${s.zahl} num`]
+                        className={[
+                          spalte.haupt && s.haupt,
+                          spalte.zahl && `${s.zahl} num`,
+                          spalte.umbruch && s.umbruch,
+                        ]
                           .filter(Boolean)
                           .join(" ")}
                       >

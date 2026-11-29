@@ -19,6 +19,7 @@ import { klassenAbfrage } from "../../api/abfragen";
 import { ApiFehler } from "../../api/client";
 import { Bestaetigung } from "../../components/Bestaetigung";
 import { Chip } from "../../components/Chip";
+import { type Aktion, DatenListe, type Spalte } from "../../components/DatenListe";
 import { FehlerHinweis, useFehlerText } from "../../components/FehlerHinweis";
 import { formatGeld } from "../../components/geld";
 import { Stepper } from "../../components/Stepper";
@@ -54,6 +55,7 @@ import {
   sperreFuer,
   startrechtFuer,
   startrechtJeStart,
+  startrechtListe,
   statusAnzeige,
   stornoSperre,
   summe,
@@ -815,6 +817,99 @@ function GebuchteStarts({
   const sprache = i18n.language;
   const kannLoeschen = loeschbar(anmeldung);
   const startrecht = startrechtJeStart(anmeldung.starts);
+
+  const spalten: Spalte<Start>[] = [
+    {
+      id: "kz",
+      titel: t("gebucht.spalte_kz"),
+      inhalt: (start) => {
+        const wettbewerb = wettbewerbe.get(start.competition_id);
+        return <span className={`num ${s.kz}`}>{wettbewerb ? kennziffer(wettbewerb) : "—"}</span>;
+      },
+    },
+    {
+      id: "start",
+      titel: t("gebucht.spalte_start"),
+      haupt: true,
+      inhalt: (start) => {
+        const wettbewerb = wettbewerbe.get(start.competition_id);
+        const sperre = stornoSperre(start);
+        const durchgang = start.heat_id ? durchgaenge.get(start.heat_id) : undefined;
+        return (
+          <span className={s.startText}>
+            <strong>
+              {wettbewerb?.name ?? t("gebucht.unbekannt")}
+              {" · "}
+              {t("gebucht.versuch", { nr: start.attempt })}
+            </strong>
+            <span className="gedaempft">
+              {durchgang && start.lane ? (
+                <>
+                  <MapPin aria-hidden /> {platzText(t, sprache, durchgang, start.lane)}
+                </>
+              ) : wettbewerb?.planning === "schedule" && start.status === "registered" ? (
+                t("gebucht.ohne_platz")
+              ) : start.queue_position ? (
+                t("gebucht.position", { nr: start.queue_position })
+              ) : null}
+            </span>
+            {sperre && <span className="gedaempft">{t(`gebucht.sperre_${sperre}`)}</span>}
+          </span>
+        );
+      },
+    },
+    {
+      id: "status",
+      titel: t("gebucht.spalte_status"),
+      kartenTitel: false,
+      inhalt: (start) => {
+        const anzeige = statusAnzeige(start);
+        return (
+          <Chip ton={anzeige.ton}>
+            {t(`status.${anzeige.schluessel}`)}
+            {anzeige.schluessel === "aufgerufen" && anzeige.bahn
+              ? ` · ${t("status.bahn", { bahn: anzeige.bahn })}`
+              : ""}
+          </Chip>
+        );
+      },
+    },
+    {
+      id: "preis",
+      titel: t("gebucht.spalte_preis"),
+      zahl: true,
+      inhalt: (start) => geld(start.fee_cents),
+    },
+  ];
+
+  // Fester Platz für „Stornieren“; gesperrt bleibt der Knopf sichtbar und sagt warum (title).
+  const aktionen: Aktion<Start>[] = [
+    {
+      id: "stornieren",
+      titel: t("storno.knopf"),
+      inhalt: (start) => {
+        const wettbewerb = wettbewerbe.get(start.competition_id);
+        const sperre = stornoSperre(start);
+        return (
+          <Button
+            variant="default"
+            size="md"
+            className={s.stornoKnopf}
+            disabled={sperre !== null}
+            onClick={() => onStornieren(start)}
+            aria-label={t("storno.knopf_lang", {
+              wettbewerb: wettbewerb?.name ?? "",
+              nr: start.attempt,
+            })}
+            title={sperre ? t(`gebucht.sperre_${sperre}`) : undefined}
+          >
+            {t("storno.knopf")}
+          </Button>
+        );
+      },
+    },
+  ];
+
   return (
     <section className={s.gebucht} aria-labelledby="anmeldung-gebucht">
       <div className="panel-kopf">
@@ -828,60 +923,21 @@ function GebuchteStarts({
       {anmeldung.starts.length === 0 ? (
         <p className="gedaempft">{t("gebucht.keine")}</p>
       ) : (
-        <ul className={s.startListe}>
-          {anmeldung.starts.map((start) => {
-            const wettbewerb = wettbewerbe.get(start.competition_id);
-            const anzeige = statusAnzeige(start);
-            const sperre = stornoSperre(start);
-            const durchgang = start.heat_id ? durchgaenge.get(start.heat_id) : undefined;
-            return (
-              <li key={start.id} className={s.startZeile}>
-                <span className={`num ${s.kz}`}>{wettbewerb ? kennziffer(wettbewerb) : "—"}</span>
-                <span className={s.startText}>
-                  <strong>
-                    {wettbewerb?.name ?? t("gebucht.unbekannt")}
-                    {" · "}
-                    {t("gebucht.versuch", { nr: start.attempt })}
-                  </strong>
-                  <span className="gedaempft">
-                    {durchgang && start.lane ? (
-                      <>
-                        <MapPin aria-hidden /> {platzText(t, sprache, durchgang, start.lane)}
-                      </>
-                    ) : wettbewerb?.planning === "schedule" && start.status === "registered" ? (
-                      t("gebucht.ohne_platz")
-                    ) : start.queue_position ? (
-                      t("gebucht.position", { nr: start.queue_position })
-                    ) : null}
-                  </span>
-                  {sperre && <span className="gedaempft">{t(`gebucht.sperre_${sperre}`)}</span>}
-                </span>
-                <Chip ton={anzeige.ton} className={s.startStatus}>
-                  {t(`status.${anzeige.schluessel}`)}
-                  {anzeige.schluessel === "aufgerufen" && anzeige.bahn
-                    ? ` · ${t("status.bahn", { bahn: anzeige.bahn })}`
-                    : ""}
-                </Chip>
-                <span className={`num ${s.startPreis}`}>{geld(start.fee_cents)}</span>
-                <Button
-                  variant="default"
-                  size="md"
-                  className={s.stornoKnopf}
-                  disabled={sperre !== null}
-                  onClick={() => onStornieren(start)}
-                  aria-label={t("storno.knopf_lang", {
-                    wettbewerb: wettbewerb?.name ?? "",
-                    nr: start.attempt,
-                  })}
-                  title={sperre ? t(`gebucht.sperre_${sperre}`) : undefined}
-                >
-                  {t("storno.knopf")}
-                </Button>
-                <StartrechtHinweise meldungen={startrecht.get(start.id) ?? []} />
-              </li>
-            );
-          })}
-        </ul>
+        <DatenListe
+          beschriftung={t("gebucht.titel")}
+          zeilen={anmeldung.starts}
+          schluessel={(start) => start.id}
+          spalten={spalten}
+          aktionen={aktionen}
+          // Reihenfolge wie gebucht (1. Start, 2. Start …), keine Sortierknöpfe
+          sortierbar={false}
+          unterZeile={(start) => {
+            const meldungen = startrecht.get(start.id) ?? [];
+            return startrechtListe(meldungen).length > 0 ? (
+              <StartrechtHinweise meldungen={meldungen} />
+            ) : null;
+          }}
+        />
       )}
       <div className={s.loeschenZeile}>
         <Button

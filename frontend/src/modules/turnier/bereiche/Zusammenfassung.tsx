@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { disziplinAbfrage } from "../../../api/abfragen";
 import { useModule } from "../../../app/modul";
 import { Chip } from "../../../components/Chip";
+import { DatenListe, LISTE_SUCHE_AB, type Spalte } from "../../../components/DatenListe";
 import { ExportKnoepfe } from "../../../components/ExportKnoepfe";
 import { formatGeld } from "../../../components/geld";
 import { merkeTurnier } from "../../../components/useAktivesTurnier";
@@ -203,11 +204,7 @@ export function Zusammenfassung({
             </button>
           </p>
         ) : (
-          <ul className={s.zfListe}>
-            {turnier.competitions.map((wettbewerb) => (
-              <ZusammenfassungZeile key={wettbewerb.id} turnier={turnier} wettbewerb={wettbewerb} />
-            ))}
-          </ul>
+          <WettbewerbsUebersicht turnier={turnier} />
         )}
       </section>
 
@@ -216,19 +213,84 @@ export function Zusammenfassung({
   );
 }
 
-function ZusammenfassungZeile({
-  turnier,
-  wettbewerb,
-}: {
-  turnier: TurnierUebersicht;
-  wettbewerb: Wettbewerb;
-}) {
+/**
+ * Wettbewerbe in der Reihenfolge des Turniers (DESIGN.md → „Listen“, Ausnahme Reihenfolge): feste
+ * Spalten ohne Sortierknöpfe und ohne Knöpfe; geändert wird unter „Wettbewerbe“.
+ */
+function WettbewerbsUebersicht({ turnier }: { turnier: TurnierUebersicht }) {
   const { t, i18n } = useTranslation("turnier");
   const sprache = i18n.language;
   const waehrung = turnier.settings.currency;
-  const stand = turnier.ranges.find((r) => r.id === wettbewerb.range_id);
+  const standName = (wettbewerb: Wettbewerb) =>
+    turnier.ranges.find((r) => r.id === wettbewerb.range_id)?.name ?? t("wettbewerb.ohne_stand");
+  const angaben = (wettbewerb: Wettbewerb) =>
+    `${standName(wettbewerb)} · ${planungKurz(wettbewerb, sprache)} · ${startsKurz(wettbewerb, sprache)}`;
+
+  const spalten: Spalte<Wettbewerb>[] = [
+    {
+      id: "kennziffer",
+      titel: t("zusammenfassung.spalte_kennziffer"),
+      suchText: (wettbewerb) => wettbewerb.catalog_code ?? t("zusammenfassung.frei"),
+      inhalt: (wettbewerb) => (
+        <span className={`num ${s.kennziffer}`}>
+          {wettbewerb.catalog_code ?? <span className={s.eigen}>{t("zusammenfassung.frei")}</span>}
+        </span>
+      ),
+    },
+    {
+      id: "name",
+      titel: t("zusammenfassung.spalte_wettbewerb"),
+      haupt: true,
+      suchText: (wettbewerb) => `${wettbewerb.name} ${angaben(wettbewerb)}`,
+      inhalt: (wettbewerb) => (
+        <span className={s.zeileText}>
+          <strong>{wettbewerb.name}</strong>
+          <span className="gedaempft">{angaben(wettbewerb)}</span>
+          <KatalogAbweichung turnierId={turnier.id} wettbewerb={wettbewerb} />
+        </span>
+      ),
+    },
+    {
+      id: "startgeld",
+      titel: t("zusammenfassung.spalte_startgeld"),
+      zahl: true,
+      inhalt: (wettbewerb) => (
+        <span className={s.zfGeld}>
+          {formatGeld(wettbewerb.fee_first_cents, waehrung, sprache)}
+          {wettbewerb.multi_start && (
+            <span className="gedaempft">
+              {" "}
+              / {formatGeld(wettbewerb.fee_repeat_cents, waehrung, sprache)}
+            </span>
+          )}
+        </span>
+      ),
+    },
+    {
+      id: "ablauf",
+      titel: t("zusammenfassung.spalte_ablauf"),
+      kartenTitel: false,
+      inhalt: (wettbewerb) => <AblaufChip turnierId={turnier.id} wettbewerb={wettbewerb} />,
+    },
+  ];
+
+  return (
+    <DatenListe
+      beschriftung={t("bereich.wettbewerbe.titel")}
+      zeilen={turnier.competitions}
+      schluessel={(wettbewerb) => wettbewerb.id}
+      spalten={spalten}
+      sortierbar={false}
+      suche={turnier.competitions.length >= LISTE_SUCHE_AB}
+    />
+  );
+}
+
+/** Wie weit der Ablauf vom Katalog abweicht: frei, wie Katalog oder Zahl der Abweichungen. */
+function AblaufChip({ turnierId, wettbewerb }: { turnierId: string; wettbewerb: Wettbewerb }) {
+  const { t } = useTranslation("turnier");
   const ausKatalog = Boolean(wettbewerb.catalog_federation && wettbewerb.catalog_code);
-  const diff = useQuery({ ...katalogDiffAbfrage(turnier.id, wettbewerb.id), enabled: ausKatalog });
+  const diff = useQuery({ ...katalogDiffAbfrage(turnierId, wettbewerb.id), enabled: ausKatalog });
   // Fehlt der Endpunkt, vergleicht die Oberfläche selbst mit dem Katalog.
   const katalog = useQuery({
     ...disziplinAbfrage(wettbewerb.catalog_federation ?? "", wettbewerb.catalog_code ?? ""),
@@ -244,37 +306,8 @@ function ZusammenfassungZeile({
       ? eigeneZaehlung.length
       : null;
 
-  return (
-    <li className={s.zfZeile}>
-      <span className={`num ${s.kennziffer}`}>
-        {wettbewerb.catalog_code ?? <span className={s.eigen}>{t("zusammenfassung.frei")}</span>}
-      </span>
-      <span className={s.zeileText}>
-        <strong>{wettbewerb.name}</strong>
-        <span className="gedaempft">
-          {stand ? stand.name : t("wettbewerb.ohne_stand")} · {planungKurz(wettbewerb, sprache)} ·{" "}
-          {startsKurz(wettbewerb, sprache)}
-        </span>
-        <KatalogAbweichung turnierId={turnier.id} wettbewerb={wettbewerb} />
-      </span>
-      <span className={`num ${s.zfGeld}`}>
-        {formatGeld(wettbewerb.fee_first_cents, waehrung, sprache)}
-        {wettbewerb.multi_start && (
-          <span className="gedaempft">
-            {" "}
-            / {formatGeld(wettbewerb.fee_repeat_cents, waehrung, sprache)}
-          </span>
-        )}
-      </span>
-      <span>
-        {!ausKatalog ? (
-          <Chip>{t("zusammenfassung.frei_lang")}</Chip>
-        ) : anzahl === null ? null : anzahl === 0 ? (
-          <Chip ton="gruen">{t("zusammenfassung.wie_katalog")}</Chip>
-        ) : (
-          <Chip ton="info">{t("wettbewerb.abweichungen", { count: anzahl })}</Chip>
-        )}
-      </span>
-    </li>
-  );
+  if (!ausKatalog) return <Chip>{t("zusammenfassung.frei_lang")}</Chip>;
+  if (anzahl === null) return null;
+  if (anzahl === 0) return <Chip ton="gruen">{t("zusammenfassung.wie_katalog")}</Chip>;
+  return <Chip ton="info">{t("wettbewerb.abweichungen", { count: anzahl })}</Chip>;
 }

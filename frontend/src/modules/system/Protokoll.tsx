@@ -11,6 +11,7 @@ import {
 } from "../../api/abfragen";
 import type { AuditEintrag } from "../../api/typenSystem";
 import { useDarf } from "../../app/berechtigungen";
+import { DatenListe, type Spalte } from "../../components/DatenListe";
 import { Fehlerzustand, Leerzustand } from "../../components/Zustand";
 import { formatZahl } from "../../lib/format";
 import { formatZeitpunkt } from "./format";
@@ -127,6 +128,7 @@ export function ProtokollBereich({
   onSeite: (seite: number) => void;
 }) {
   const { t, i18n } = useTranslation("system");
+  const sprache = i18n.language;
   const offset = (seite - 1) * PROTOKOLL_SEITE;
   const protokoll = useQuery({
     ...protokollAbfrage(PROTOKOLL_SEITE, offset),
@@ -171,7 +173,57 @@ export function ProtokollBereich({
     return t("protokoll.system");
   };
 
-  const sprache = i18n.language;
+  const spalten: Spalte<AuditEintrag>[] = [
+    {
+      id: "zeit",
+      titel: t("protokoll.zeit"),
+      inhalt: (eintrag) => <span className="num">{formatZeitpunkt(eintrag.at, sprache)}</span>,
+    },
+    {
+      id: "aktion",
+      titel: t("protokoll.aktion"),
+      haupt: true,
+      inhalt: (eintrag) => (
+        <span>
+          {/* Unbekannte Vorgänge (neues Modul) lesbar benennen; der Fachschlüssel steht im Tooltip. */}
+          <strong title={eintrag.action}>
+            {vorgangText(
+              eintrag,
+              (action) => {
+                const schluessel = `protokoll.aktionen.${textSchluessel(action)}`;
+                return i18n.exists(`system:${schluessel}`) ? t(schluessel) : undefined;
+              },
+              t("protokoll.aktion_sonstig"),
+            )}
+          </strong>
+          <span className="gedaempft" title={eintrag.entity}>
+            {" · "}
+            {t(`protokoll.gegenstaende.${eintrag.entity}`, {
+              defaultValue: t("protokoll.gegenstand_sonstig"),
+            })}
+            {eintrag.entity_id && namen.has(eintrag.entity_id)
+              ? ` ${namen.get(eintrag.entity_id)}`
+              : ""}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "wer",
+      titel: t("protokoll.wer"),
+      umbruch: true,
+      inhalt: wer,
+    },
+    {
+      id: "details",
+      titel: t("protokoll.details"),
+      umbruch: true,
+      inhalt: (eintrag) => (
+        <span className={s.details}>{detailsText(eintrag.details, hilfen)}</span>
+      ),
+    },
+  ];
+
   const gesamt = protokoll.data?.total ?? 0;
   const seiten = Math.max(1, Math.ceil(gesamt / PROTOKOLL_SEITE));
 
@@ -193,47 +245,15 @@ export function ProtokollBereich({
         />
       ) : (
         <>
-          <ul className={s.protokoll} aria-labelledby="protokoll-titel">
-            <li className={`${s.protokollZeile} ${s.protokollKopf}`} aria-hidden>
-              <span>{t("protokoll.zeit")}</span>
-              <span>{t("protokoll.aktion")}</span>
-              <span>{t("protokoll.wer")}</span>
-              <span>{t("protokoll.details")}</span>
-            </li>
-            {protokoll.data.items.map((eintrag) => (
-              <li
-                key={eintrag.id}
-                className={s.protokollZeile}
-                style={{ opacity: protokoll.isPlaceholderData ? 0.6 : 1 }}
-              >
-                <span className="num">{formatZeitpunkt(eintrag.at, sprache)}</span>
-                <span>
-                  {/* Unbekannte Vorgänge (neues Modul) lesbar benennen; der Fachschlüssel steht im Tooltip. */}
-                  <strong title={eintrag.action}>
-                    {vorgangText(
-                      eintrag,
-                      (action) => {
-                        const schluessel = `protokoll.aktionen.${textSchluessel(action)}`;
-                        return i18n.exists(`system:${schluessel}`) ? t(schluessel) : undefined;
-                      },
-                      t("protokoll.aktion_sonstig"),
-                    )}
-                  </strong>
-                  <span className="gedaempft" title={eintrag.entity}>
-                    {" · "}
-                    {t(`protokoll.gegenstaende.${eintrag.entity}`, {
-                      defaultValue: t("protokoll.gegenstand_sonstig"),
-                    })}
-                    {eintrag.entity_id && namen.has(eintrag.entity_id)
-                      ? ` ${namen.get(eintrag.entity_id)}`
-                      : ""}
-                  </span>
-                </span>
-                <span>{wer(eintrag)}</span>
-                <span className={s.details}>{detailsText(eintrag.details, hilfen)}</span>
-              </li>
-            ))}
-          </ul>
+          {/* Seitenweise vom Server, neueste zuerst: keine Sortierknöpfe. */}
+          <DatenListe
+            beschriftung={t("protokoll.titel")}
+            zeilen={protokoll.data.items}
+            schluessel={(eintrag) => eintrag.id}
+            spalten={spalten}
+            sortierbar={false}
+            laedt={protokoll.isPlaceholderData}
+          />
           <div className={s.seitenwahl}>
             <span className="gedaempft num">
               {t("protokoll.bereich", {

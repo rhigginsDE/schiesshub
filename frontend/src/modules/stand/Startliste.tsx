@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ListX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Chip, type ChipTon } from "../../components/Chip";
+import { DatenListe, type Spalte } from "../../components/DatenListe";
 import { ExportKnoepfe } from "../../components/ExportKnoepfe";
 import { Fehlerzustand, Leerzustand } from "../../components/Zustand";
 import { formatUhrzeit } from "../../lib/format";
@@ -19,6 +20,28 @@ interface StartlisteProps {
   onSuche: (suche: StandSuche) => void;
 }
 
+/** Status in der Reihenfolge des Ablaufs, zum Sortieren. */
+const STATUS_FOLGE: Record<StationStart["status"], number> = {
+  registered: 0,
+  called: 1,
+  captured: 2,
+  final: 3,
+  aborted: 4,
+};
+
+/**
+ * Sortierwert der Einteilung: zuerst Durchgänge nach Beginn und Schützenstand, dann die
+ * Reihenfolge, dann Starts mit Schützenstand ohne Durchgang; noch nicht Eingeteiltes am Ende.
+ */
+function platzFolge(start: StationStart): number | null {
+  const STUFE = 1e15;
+  if (start.heat_number != null && start.heat_starts_at)
+    return new Date(start.heat_starts_at).getTime() + (start.lane ?? 0) / 100;
+  if (start.status === "registered" && start.queue_position) return STUFE + start.queue_position;
+  if (start.lane) return 2 * STUFE + start.lane;
+  return null;
+}
+
 const STATUS_TON: Record<StationStart["status"], ChipTon> = {
   registered: "neutral",
   called: "gruen",
@@ -27,7 +50,11 @@ const STATUS_TON: Record<StationStart["status"], ChipTon> = {
   aborted: "krit",
 };
 
-/** Startliste des Turniers, gefiltert nach Wettbewerb oder Stand. Namen wie in der Standansicht (intern voll). */
+/**
+ * Startliste des Turniers, gefiltert nach Wettbewerb oder Stand. Namen wie in der Standansicht
+ * (intern voll). Eine Liste mit einer Überschrift je Wettbewerb (Reihenfolge des Turniers); Suche
+ * und Sortierung gelten für alles und wirken innerhalb jedes Wettbewerbs.
+ */
 export function Startliste({ uebersicht, suche, onSuche }: StartlisteProps) {
   const { t, i18n } = useTranslation("stand");
   const anzeigename = useAnzeigename();
@@ -52,8 +79,77 @@ export function Startliste({ uebersicht, suche, onSuche }: StartlisteProps) {
       : t(`status.${start.status}`);
 
   const spalten = t("startliste.spalte", { returnObjects: true }) as Record<string, string>;
-  const gruppen = gruppiereNachWettbewerb(abfrage.data ?? []);
+  // Gruppen je Wettbewerb in der Reihenfolge des Turniers: die Datenreihenfolge legt sie fest.
+  const wettbewerbFolge = new Map(uebersicht.competitions.map((w, index) => [w.id, index]));
   const nachId = new Map(uebersicht.competitions.map((w) => [w.id, w]));
+  const folge = (start: StationStart) =>
+    wettbewerbFolge.get(start.competition_id) ?? Number.MAX_SAFE_INTEGER;
+  const zeilen = [...(abfrage.data ?? [])].sort((a, b) => folge(a) - folge(b));
+  const gruppe = (start: StationStart) => {
+    const wettbewerb = nachId.get(start.competition_id);
+    return {
+      id: start.competition_id,
+      titel: (
+        <WettbewerbName
+          code={wettbewerb?.catalog_code ?? start.competition_code}
+          name={wettbewerb?.name ?? start.competition_name}
+        />
+      ),
+    };
+  };
+  const name = (start: StationStart) => anzeigename(start);
+
+  const liste: Spalte<StationStart>[] = [
+    {
+      id: "nr",
+      titel: spalten.nr ?? "",
+      zahl: true,
+      sortierWert: (start) => start.start_number,
+      suchText: (start) => String(start.start_number),
+      inhalt: (start) => <span className={s.startNummer}>{start.start_number}</span>,
+    },
+    {
+      id: "name",
+      titel: spalten.name ?? "",
+      haupt: true,
+      sortierWert: (start) => (name(start).ohne ? null : name(start).text),
+      suchText: (start) => `${name(start).ohne ? "" : name(start).text} ${start.club ?? ""}`,
+      inhalt: (start) => (
+        <span className={s.nameInhalt}>
+          <strong data-ohne-name={name(start).ohne || undefined}>{name(start).text}</strong>
+          {start.club && <span className="gedaempft">{start.club}</span>}
+          <AbbruchBemerkung start={start} />
+        </span>
+      ),
+    },
+    {
+      id: "klasse",
+      titel: spalten.klasse ?? "",
+      sortierWert: (start) => start.class_short,
+      inhalt: (start) => start.class_short,
+    },
+    {
+      id: "start",
+      titel: spalten.start ?? "",
+      zahl: true,
+      sortierWert: (start) => start.attempt,
+      inhalt: (start) => start.attempt,
+    },
+    {
+      id: "platz",
+      titel: spalten.platz ?? "",
+      umbruch: true,
+      sortierWert: platzFolge,
+      inhalt: platz,
+    },
+    {
+      id: "status",
+      titel: spalten.status ?? "",
+      kartenTitel: false,
+      sortierWert: (start) => STATUS_FOLGE[start.status],
+      inhalt: (start) => <Chip ton={STATUS_TON[start.status]}>{status(start)}</Chip>,
+    },
+  ];
 
   return (
     <section className={`panel ${s.startliste}`} aria-labelledby="startliste-titel">
@@ -107,64 +203,14 @@ export function Startliste({ uebersicht, suche, onSuche }: StartlisteProps) {
           text={t("startliste.leer_text")}
         />
       ) : (
-        <table className={s.tabelle}>
-          <thead>
-            <tr>
-              <th className={s.rechts}>{spalten.nr}</th>
-              <th>{spalten.name}</th>
-              <th>{spalten.klasse}</th>
-              <th>{spalten.wettbewerb}</th>
-              <th className={s.rechts}>{spalten.start}</th>
-              <th>{spalten.platz}</th>
-              <th>{spalten.status}</th>
-            </tr>
-          </thead>
-          {gruppen.map((gruppe) => {
-            const wettbewerb = nachId.get(gruppe.id);
-            return (
-              <tbody key={gruppe.id}>
-                <tr className={s.gruppeZeile}>
-                  <th colSpan={7} scope="colgroup">
-                    <WettbewerbName
-                      code={wettbewerb?.catalog_code}
-                      name={wettbewerb?.name ?? gruppe.name}
-                    />
-                    <span className="gedaempft">
-                      {t("startliste.gruppe_anzahl", { count: gruppe.starts.length })}
-                    </span>
-                  </th>
-                </tr>
-                {gruppe.starts.map((start) => (
-                  <tr key={start.start_id}>
-                    <td className={`num ${s.rechts} ${s.zelleNr}`} data-label={spalten.nr}>
-                      {start.start_number}
-                    </td>
-                    <td className={s.zelleName} data-label={spalten.name}>
-                      <span className={s.nameInhalt}>
-                        <strong data-ohne-name={anzeigename(start).ohne || undefined}>
-                          {anzeigename(start).text}
-                        </strong>
-                        {start.club && <span className="gedaempft">{start.club}</span>}
-                        <AbbruchBemerkung start={start} />
-                      </span>
-                    </td>
-                    <td data-label={spalten.klasse}>{start.class_short}</td>
-                    <td data-label={spalten.wettbewerb}>
-                      <WettbewerbName code={start.competition_code} name={start.competition_name} />
-                    </td>
-                    <td className={`num ${s.rechts}`} data-label={spalten.start}>
-                      {start.attempt}
-                    </td>
-                    <td data-label={spalten.platz}>{platz(start)}</td>
-                    <td data-label={spalten.status}>
-                      <Chip ton={STATUS_TON[start.status]}>{status(start)}</Chip>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            );
-          })}
-        </table>
+        <DatenListe
+          beschriftung={t("startliste.titel")}
+          zeilen={zeilen}
+          schluessel={(start) => start.start_id}
+          spalten={liste}
+          gruppe={gruppe}
+          suche={{ beschriftung: t("startliste.suche") }}
+        />
       )}
     </section>
   );
@@ -182,24 +228,4 @@ export function AbbruchBemerkung({ start }: { start: StationStart }) {
       {t("abbruch.bemerkung_ist", { text: start.abort_note })}
     </span>
   );
-}
-
-interface Gruppe {
-  id: string;
-  name: string;
-  starts: StationStart[];
-}
-
-/** Starts je Wettbewerb, in der Reihenfolge des ersten Auftretens; innerhalb wie geliefert. */
-export function gruppiereNachWettbewerb(starts: readonly StationStart[]): Gruppe[] {
-  const gruppen = new Map<string, Gruppe>();
-  for (const start of starts) {
-    let gruppe = gruppen.get(start.competition_id);
-    if (!gruppe) {
-      gruppe = { id: start.competition_id, name: start.competition_name, starts: [] };
-      gruppen.set(start.competition_id, gruppe);
-    }
-    gruppe.starts.push(start);
-  }
-  return [...gruppen.values()];
 }

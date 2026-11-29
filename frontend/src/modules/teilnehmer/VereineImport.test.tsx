@@ -26,8 +26,8 @@ describe("Vereine", () => {
     renderAnsicht(() => <VereineSeite />);
 
     expect(await screen.findByText("3 Vereine")).toBeInTheDocument();
-    const zeile = screen.getByText("Schützenverein Tell").closest("li") as HTMLElement;
-    expect(within(zeile).getByText("3 Personen")).toBeInTheDocument();
+    const zeile = screen.getByText("Schützenverein Tell").closest("tr") as HTMLElement;
+    expect(within(zeile).getByText("3")).toBeInTheDocument();
     await userEvent.click(within(zeile).getByRole("button", { name: /Zusammenführen/ }));
 
     const dialog = await screen.findByRole("dialog");
@@ -53,7 +53,7 @@ describe("Vereine", () => {
   it("bietet bei einem Verein mit Personen statt Löschen das Zusammenführen an", async () => {
     serverAttrappe({ "GET /clubs": { inhalt: [VEREIN_TELL, VEREIN_HUBERTUS] } });
     renderAnsicht(() => <VereineSeite />);
-    const zeile = (await screen.findByText("SSV Hubertus Altdorf")).closest("li") as HTMLElement;
+    const zeile = (await screen.findByText("SSV Hubertus Altdorf")).closest("tr") as HTMLElement;
     await userEvent.click(within(zeile).getByRole("button", { name: /Löschen/ }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/hat noch eine Person/)).toBeInTheDocument();
@@ -62,6 +62,21 @@ describe("Vereine", () => {
     expect(
       within(dialog).queryByRole("button", { name: "Verein löschen" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("sortiert nach Name und auf Klick nach Personen", async () => {
+    serverAttrappe({ "GET /clubs": { inhalt: [VEREIN_TELL, VEREIN_HUBERTUS] } });
+    renderAnsicht(() => <VereineSeite />);
+    await screen.findByText("SSV Hubertus Altdorf");
+    const namen = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((zeile) => within(zeile).getAllByRole("cell")[0]?.textContent);
+    expect(namen()).toEqual(["SSV Hubertus Altdorf", "SV Tell Musterstadt"]);
+    await userEvent.click(screen.getByRole("button", { name: "Personen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Personen" }));
+    expect(namen()).toEqual(["SV Tell Musterstadt", "SSV Hubertus Altdorf"]);
   });
 
   it("benennt um und meldet einen vergebenen Namen", async () => {
@@ -73,7 +88,7 @@ describe("Vereine", () => {
       },
     });
     renderAnsicht(() => <VereineSeite />);
-    const zeile = (await screen.findByText("SSV Hubertus Altdorf")).closest("li") as HTMLElement;
+    const zeile = (await screen.findByText("SSV Hubertus Altdorf")).closest("tr") as HTMLElement;
     await userEvent.click(within(zeile).getByRole("button", { name: /Bearbeiten/ }));
     const feld = screen.getByDisplayValue("SSV Hubertus Altdorf");
     await userEvent.clear(feld);
@@ -130,6 +145,19 @@ describe("Import", () => {
       screen.getByRole("checkbox", { name: "Nur Dubletten und Fehler zeigen" }),
     );
     expect(screen.queryByText("Petra Lang")).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Nur Dubletten und Fehler zeigen" }),
+    );
+    // Standard: Reihenfolge der Datei; nach Ergebnis sortiert stehen Fehler vor Dubletten.
+    const zeilenNr = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((zeile) => within(zeile).getAllByRole("cell")[0]?.textContent?.replace(/\D/g, ""));
+    expect(zeilenNr()).toEqual(["2", "3", "4", "5"]);
+    await userEvent.click(screen.getByRole("button", { name: "Ergebnis" }));
+    expect(zeilenNr()).toEqual(["4", "3", "2", "5"]);
 
     await userEvent.click(screen.getByRole("button", { name: "2 Personen importieren" }));
     expect(await screen.findByText("2 Personen importiert.")).toBeInTheDocument();

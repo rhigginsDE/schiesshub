@@ -28,6 +28,11 @@
   },
   "liste": {
     "beschriftung": "Disziplinen",
+    "spalte_kennziffer": "Kennziffer",
+    "spalte_name": "Disziplin",
+    "spalte_gruppe": "Gruppe",
+    "spalte_waffe": "Waffe",
+    "spalte_hinweis": "Hinweis",
     "treffer_one": "{{count}} Disziplin",
     "treffer_other": "{{count}} Disziplinen",
     "treffer_suche_one": "{{count}} Treffer für „{{q}}“",

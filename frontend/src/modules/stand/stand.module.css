@@ -305,39 +305,22 @@
   }
 }
 
-/* ---------- Als Nächstes ---------- */
-.warteliste {
-  display: grid;
-}
-
-.warteZeile {
-  display: grid;
-  grid-template-columns: 28px 64px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--sh-linie);
-  min-width: 0;
-}
-
-.warteZeile:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
+/* ---------- Als Nächstes (DatenListe) ---------- */
 .wartePlatz {
   color: var(--sh-text-gedaempft);
   font-size: 14px;
-  text-align: right;
 }
 
+/* Startnummer groß und hinterlegt: am Stand aus Armlänge lesbar */
 .warteNummer {
-  font-size: 26px;
-  font-weight: 700;
-  text-align: center;
+  display: inline-block;
+  min-width: 56px;
   padding: 4px 6px;
   border-radius: var(--sh-radius-s);
   background: var(--sh-flaeche-2);
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
 }
 
 .warteWer {
@@ -356,14 +339,6 @@
   font-size: var(--sh-fz-klein);
   overflow-wrap: break-word;
   hyphens: auto;
-}
-
-.warteAktionen {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  justify-content: flex-end;
 }
 
 /* ---------- Durchgänge ---------- */
@@ -540,33 +515,7 @@
   gap: 12px;
 }
 
-.tabelle {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.tabelle th {
-  text-align: left;
-  font: 600 12px / 1.2 var(--sh-font-text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--sh-text-gedaempft);
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--sh-linie);
-}
-
-.tabelle td {
-  padding: 10px;
-  border-bottom: 1px solid var(--sh-linie);
-  vertical-align: middle;
-}
-
-.tabelle .rechts {
-  text-align: right;
-}
-
-.zelleNr {
+.startNummer {
   font-size: 20px;
   font-weight: 700;
 }
@@ -584,102 +533,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Zwischenüberschrift je Wettbewerb */
-.gruppeZeile th {
-  padding: 18px 10px 8px;
-  font: italic 700 17px / 1.2 var(--sh-font-display);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--sh-text);
-  border-bottom: 1px solid var(--sh-linie-stark);
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-
-.gruppeZeile th > span + span {
-  margin-left: 12px;
-  font: 500 var(--sh-fz-klein) / 1.2 var(--sh-font-text);
-}
-
-/* Schmal: jede Zeile wird eine Karte, damit nichts seitlich scrollt. */
-@media (max-width: 900px) {
-  .tabelle thead {
-    display: none;
-  }
-
-  .tabelle,
-  .tabelle tbody {
-    display: grid;
-    gap: 10px;
-  }
-
-  .tabelle tr {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 4px 12px;
-    padding: 12px;
-    border: 1px solid var(--sh-linie);
-    border-radius: var(--sh-radius-m);
-    background: var(--sh-bg);
-  }
-
-  .tabelle td {
-    display: grid;
-    grid-template-columns: 90px minmax(0, 1fr);
-    justify-items: start;
-    gap: 8px;
-    grid-column: 1 / -1;
-    padding: 0;
-    border: 0;
-    text-align: left;
-  }
-
-  .tabelle td::before {
-    content: attr(data-label);
-    font: 600 12px / 1.6 var(--sh-font-text);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--sh-text-gedaempft);
-  }
-
-  .tabelle .rechts {
-    text-align: left;
-  }
-
-  .tabelle td.zelleNr,
-  .tabelle td.zelleName {
-    grid-column: auto;
-    grid-template-columns: none;
-  }
-
-  .tabelle td.zelleNr::before,
-  .tabelle td.zelleName::before {
-    content: none;
-  }
-
-  .tabelle tr.gruppeZeile {
-    display: block;
-    padding: 8px 0 0;
-    border: 0;
-    background: none;
-  }
-
-  .gruppeZeile th {
-    display: block;
-    padding: 0 0 6px;
-  }
-}
-
 @media (max-width: 640px) {
-  .warteZeile {
-    grid-template-columns: 24px 52px minmax(0, 1fr);
-  }
-
-  .warteAktionen {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-  }
-
   .bahnNummer {
     font-size: 44px;
   }

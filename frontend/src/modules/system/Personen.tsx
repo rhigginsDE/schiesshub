@@ -19,6 +19,7 @@ import { useAnmeldung } from "../../app/anmeldung";
 import { useDarf } from "../../app/berechtigungen";
 import { Bestaetigung } from "../../components/Bestaetigung";
 import { Chip } from "../../components/Chip";
+import { type Aktion, DatenListe, LISTE_SUCHE_AB, type Spalte } from "../../components/DatenListe";
 import { Dialog } from "../../components/Dialog";
 import { FehlerHinweis, useFehlerText } from "../../components/FehlerHinweis";
 import { zeigeMeldung } from "../../components/Meldungen";
@@ -78,11 +79,7 @@ function PersonenPanel() {
           text={t("personen.leer_text")}
         />
       ) : (
-        <ul className={s.liste}>
-          {personen.data.map((person) => (
-            <PersonZeile key={person.id} person={person} rollen={rollen.data} />
-          ))}
-        </ul>
+        <PersonenListe personen={personen.data} rollen={rollen.data} />
       )}
       {anlegen && rollen.data && (
         <PersonAnlegen rollen={rollen.data} onSchliessen={() => setAnlegen(false)} />
@@ -91,60 +88,130 @@ function PersonenPanel() {
   );
 }
 
-function PersonZeile({ person, rollen }: { person: Person; rollen: Rolle[] | undefined }) {
+/** Alle Benutzer: sortierbar nach Name und Rolle, durchsuchbar ab einigen Einträgen. */
+function PersonenListe({ personen, rollen }: { personen: Person[]; rollen: Rolle[] | undefined }) {
   const { t, i18n } = useTranslation("system");
+  const gesperrtBis = (person: Person) =>
+    person.locked_until && new Date(person.locked_until).getTime() > Date.now()
+      ? t("personen.gesperrt_bis", {
+          zeit: formatWann(person.locked_until, new Date(), i18n.language),
+        })
+      : null;
+  const rollenName = (person: Person) => rollen?.find((rolle) => rolle.id === person.role_id)?.name;
+
+  const spalten: Spalte<Person>[] = [
+    {
+      id: "name",
+      titel: t("personen.name"),
+      haupt: true,
+      sortierWert: (person) => person.name,
+      suchText: (person) =>
+        [person.name, !person.active && t("personen.inaktiv"), gesperrtBis(person)]
+          .filter(Boolean)
+          .join(" "),
+      inhalt: (person) => {
+        const gesperrt = gesperrtBis(person);
+        return (
+          <span className={s.eintrag}>
+            <strong>{person.name}</strong>
+            {(!person.active || gesperrt) && (
+              <span className={s.marken}>
+                {!person.active && <Chip ton="neutral">{t("personen.inaktiv")}</Chip>}
+                {gesperrt && <Chip ton="warn">{gesperrt}</Chip>}
+              </span>
+            )}
+          </span>
+        );
+      },
+    },
+    {
+      id: "rolle",
+      titel: t("personen.rolle"),
+      umbruch: true,
+      sortierWert: (person) => rollenName(person) ?? null,
+      suchText: rollenName,
+      inhalt: (person) => <PersonRolle person={person} rollen={rollen} />,
+    },
+  ];
+
+  const aktionen: Aktion<Person>[] = [
+    {
+      id: "menue",
+      titel: t("personen.spalte_aktionen"),
+      inhalt: (person) => <PersonMenue person={person} />,
+    },
+  ];
+
+  return (
+    <DatenListe
+      beschriftung={t("personen.titel")}
+      zeilen={personen}
+      schluessel={(person) => person.id}
+      spalten={spalten}
+      aktionen={aktionen}
+      sortierung={{ spalte: "name", richtung: "auf" }}
+      suche={personen.length >= LISTE_SUCHE_AB}
+    />
+  );
+}
+
+/** Speichert eine Änderung am Benutzer; Fehler ohne offenen Dialog als Meldung. */
+function usePersonAendern(person: Person, nachher?: () => void, imDialog?: () => boolean) {
+  const { t } = useTranslation("system");
   const queryClient = useQueryClient();
   const fehlerText = useFehlerText();
   const { status } = useAnmeldung();
-  const [frage, setFrage] = useState<"pin" | "deaktivieren" | null>(null);
-
-  const aendern = useMutation({
+  return useMutation({
     mutationFn: (inhalt: { role_id?: string; active?: boolean }) =>
       apiSenden<Person>("PATCH", `/users/${encodeURIComponent(person.id)}`, inhalt),
     onSuccess: () => {
-      setFrage(null);
+      nachher?.();
       invalidieren(queryClient);
       if (status?.user?.id === person.id)
         void queryClient.invalidateQueries({ queryKey: schluessel.auth.status });
       zeigeMeldung({ ton: "erfolg", titel: t("personen.geaendert") });
     },
     onError: (fehler) => {
-      if (!frage) zeigeMeldung({ ton: "krit", titel: person.name, text: fehlerText(fehler) });
+      if (!imDialog?.())
+        zeigeMeldung({ ton: "krit", titel: person.name, text: fehlerText(fehler) });
     },
   });
+}
 
-  const gesperrt = person.locked_until && new Date(person.locked_until).getTime() > Date.now();
+/** Rolle eines Benutzers direkt in der Zeile. */
+function PersonRolle({ person, rollen }: { person: Person; rollen: Rolle[] | undefined }) {
+  const { t } = useTranslation("system");
+  const aendern = usePersonAendern(person);
+  return (
+    <Select
+      className={s.auswahl}
+      size="md"
+      aria-label={t("personen.rolle")}
+      data={(rollen ?? []).map((rolle) => ({ value: rolle.id, label: rolle.name }))}
+      value={person.role_id}
+      placeholder={t("geraete.rolle_unbekannt")}
+      disabled={!rollen || aendern.isPending}
+      allowDeselect={false}
+      onChange={(wert) => {
+        if (wert && wert !== person.role_id) aendern.mutate({ role_id: wert });
+      }}
+    />
+  );
+}
+
+/** Menü je Benutzer (PIN zurücksetzen, Deaktivieren/Aktivieren) mit seinen Dialogen. */
+function PersonMenue({ person }: { person: Person }) {
+  const { t } = useTranslation("system");
+  const fehlerText = useFehlerText();
+  const [frage, setFrage] = useState<"pin" | "deaktivieren" | null>(null);
+  const aendern = usePersonAendern(
+    person,
+    () => setFrage(null),
+    () => frage !== null,
+  );
 
   return (
-    <li>
-      <span className={s.eintrag}>
-        <strong>
-          {person.name}{" "}
-          <span className={s.marken}>
-            {!person.active && <Chip ton="neutral">{t("personen.inaktiv")}</Chip>}
-            {gesperrt && person.locked_until && (
-              <Chip ton="warn">
-                {t("personen.gesperrt_bis", {
-                  zeit: formatWann(person.locked_until, new Date(), i18n.language),
-                })}
-              </Chip>
-            )}
-          </span>
-        </strong>
-      </span>
-      <Select
-        className={s.auswahl}
-        size="md"
-        aria-label={t("personen.rolle")}
-        data={(rollen ?? []).map((rolle) => ({ value: rolle.id, label: rolle.name }))}
-        value={person.role_id}
-        placeholder={t("geraete.rolle_unbekannt")}
-        disabled={!rollen || aendern.isPending}
-        allowDeselect={false}
-        onChange={(wert) => {
-          if (wert && wert !== person.role_id) aendern.mutate({ role_id: wert });
-        }}
-      />
+    <>
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>
           <ActionIcon
@@ -194,7 +261,7 @@ function PersonZeile({ person, rollen }: { person: Person; rollen: Rolle[] | und
         onSchliessen={() => setFrage(null)}
         onBestaetigen={() => aendern.mutate({ active: false })}
       />
-    </li>
+    </>
   );
 }
 

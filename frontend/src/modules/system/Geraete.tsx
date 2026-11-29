@@ -19,6 +19,7 @@ import type { Geraet, Kopplungscode, Rolle } from "../../api/typenSystem";
 import { useDarf } from "../../app/berechtigungen";
 import { Bestaetigung } from "../../components/Bestaetigung";
 import { Chip } from "../../components/Chip";
+import { type Aktion, DatenListe, LISTE_SUCHE_AB, type Spalte } from "../../components/DatenListe";
 import { Dialog } from "../../components/Dialog";
 import { FehlerHinweis, useFehlerText } from "../../components/FehlerHinweis";
 import { zeigeMeldung } from "../../components/Meldungen";
@@ -61,11 +62,7 @@ export function GeraeteBereich() {
           text={t("geraete.leer_text")}
         />
       ) : (
-        <ul className={s.liste}>
-          {geraete.data.map((geraet) => (
-            <GeraetZeile key={geraet.id} geraet={geraet} rollen={rollen.data} />
-          ))}
-        </ul>
+        <GeraeteListe geraete={geraete.data} rollen={rollen.data} />
       )}
 
       {koppeln && <KoppelDialog rollen={rollen.data} onSchliessen={() => setKoppeln(false)} />}
@@ -106,30 +103,153 @@ export function rollenFeldFehler(fehler: unknown): string | undefined {
   return fehler.felder.find((eintrag) => eintrag.feld === "default_role_id")?.meldung;
 }
 
-function GeraetZeile({ geraet, rollen }: { geraet: Geraet; rollen: Rolle[] | undefined }) {
+/** Alle Geräte: sortierbar nach Name, Kopplung, letzter Aktivität und Rolle. */
+function GeraeteListe({ geraete, rollen }: { geraete: Geraet[]; rollen: Rolle[] | undefined }) {
   const { t, i18n } = useTranslation("system");
+  const sprache = i18n.language;
+  const marken = (geraet: Geraet) =>
+    [geraet.is_current && t("geraete.dieses"), geraet.blocked && t("geraete.gesperrt")]
+      .filter(Boolean)
+      .join(" ");
+  const zuletzt = (geraet: Geraet) =>
+    geraet.last_seen_at ? formatWann(geraet.last_seen_at, new Date(), sprache) : t("geraete.nie");
+  const rollenName = (geraet: Geraet) =>
+    geraet.default_role_id
+      ? rollen?.find((rolle) => rolle.id === geraet.default_role_id)?.name
+      : t("geraete.rolle_keine");
+
+  const spalten: Spalte<Geraet>[] = [
+    {
+      id: "name",
+      titel: t("geraete.name"),
+      haupt: true,
+      sortierWert: (geraet) => geraet.name,
+      suchText: (geraet) => `${geraet.name} ${marken(geraet)}`,
+      inhalt: (geraet) => (
+        <span className={s.eintrag}>
+          <strong>{geraet.name}</strong>
+          {(geraet.is_current || geraet.blocked) && (
+            <span className={s.marken}>
+              {geraet.is_current && <Chip ton="info">{t("geraete.dieses")}</Chip>}
+              {geraet.blocked && <Chip ton="krit">{t("geraete.gesperrt")}</Chip>}
+            </span>
+          )}
+        </span>
+      ),
+    },
+    {
+      id: "gekoppelt",
+      titel: t("geraete.spalte_gekoppelt"),
+      sortierWert: (geraet) => geraet.paired_at,
+      suchText: (geraet) => formatZeitpunkt(geraet.paired_at, sprache),
+      inhalt: (geraet) => <span className="num">{formatZeitpunkt(geraet.paired_at, sprache)}</span>,
+    },
+    {
+      id: "zuletzt",
+      titel: t("geraete.spalte_zuletzt"),
+      sortierWert: (geraet) => geraet.last_seen_at,
+      suchText: zuletzt,
+      inhalt: (geraet) => (
+        <span className={geraet.last_seen_at ? "num" : "gedaempft"}>{zuletzt(geraet)}</span>
+      ),
+    },
+    {
+      id: "rolle",
+      titel: t("geraete.rolle"),
+      umbruch: true,
+      sortierWert: (geraet) => rollenName(geraet) ?? null,
+      suchText: rollenName,
+      inhalt: (geraet) => <GeraetRolle geraet={geraet} rollen={rollen} />,
+    },
+  ];
+
+  const aktionen: Aktion<Geraet>[] = [
+    {
+      id: "menue",
+      titel: t("geraete.spalte_aktionen"),
+      inhalt: (geraet) => <GeraetMenue geraet={geraet} />,
+    },
+  ];
+
+  return (
+    <DatenListe
+      beschriftung={t("geraete.titel")}
+      zeilen={geraete}
+      schluessel={(geraet) => geraet.id}
+      spalten={spalten}
+      aktionen={aktionen}
+      sortierung={{ spalte: "name", richtung: "auf" }}
+      suche={geraete.length >= LISTE_SUCHE_AB}
+    />
+  );
+}
+
+/** Speichert eine Änderung am Gerät; Fehler ohne offenen Dialog als Meldung. */
+function useGeraetAendern(geraet: Geraet, nachher?: () => void, imDialog?: () => boolean) {
+  const { t } = useTranslation("system");
   const queryClient = useQueryClient();
   const fehlerText = useFehlerText();
-  const [frage, setFrage] = useState<"umbenennen" | "sperren" | "loeschen" | null>(null);
-  const [name, setName] = useState(geraet.name);
-  const sprache = i18n.language;
-
-  const aendern = useMutation({
+  return useMutation({
     mutationFn: (inhalt: { name?: string; default_role_id?: string | null; blocked?: boolean }) =>
       apiSenden<Geraet>("PATCH", `/devices/${encodeURIComponent(geraet.id)}`, inhalt),
     onSuccess: () => {
-      setFrage(null);
+      nachher?.();
       void queryClient.invalidateQueries({ queryKey: schluessel.auth.geraete });
       void queryClient.invalidateQueries({ queryKey: schluessel.auth.status });
       zeigeMeldung({ ton: "erfolg", titel: t("geraete.geaendert") });
     },
     onError: (fehler) => {
-      // Ein Fehler zur Rolle steht am Auswahlfeld; alles andere als Meldung.
-      if (!frage && !rollenFeldFehler(fehler)) {
+      // Ein Fehler zur Rolle steht am Auswahlfeld, einer im Dialog dort; alles andere als Meldung.
+      if (!imDialog?.() && !rollenFeldFehler(fehler)) {
         zeigeMeldung({ ton: "krit", titel: geraet.name, text: fehlerText(fehler) });
       }
     },
   });
+}
+
+/** Standardrolle eines Geräts direkt in der Zeile; der Fehler des Servers steht am Feld. */
+function GeraetRolle({ geraet, rollen }: { geraet: Geraet; rollen: Rolle[] | undefined }) {
+  const { t } = useTranslation("system");
+  const aendern = useGeraetAendern(geraet);
+  const rolleBekannt =
+    !geraet.default_role_id || rollen?.some((r) => r.id === geraet.default_role_id);
+  return (
+    <Select
+      className={s.auswahl}
+      size="md"
+      aria-label={t("geraete.rolle")}
+      data={rollenAuswahl(
+        rollen,
+        t("geraete.rolle_keine"),
+        t("geraete.rolle_nur_mit_pin"),
+        geraet.default_role_id,
+      )}
+      value={geraet.default_role_id ?? OHNE_ROLLE}
+      placeholder={rolleBekannt ? undefined : t("geraete.rolle_unbekannt")}
+      error={rollenFeldFehler(aendern.error)}
+      disabled={!rollen || aendern.isPending}
+      allowDeselect={false}
+      onChange={(wert) => {
+        if (wert === null) return;
+        aendern.mutate({ default_role_id: wert === OHNE_ROLLE ? null : wert });
+      }}
+    />
+  );
+}
+
+/** Menü je Gerät (Umbenennen, Sperren/Entsperren, Löschen) mit seinen Dialogen. */
+function GeraetMenue({ geraet }: { geraet: Geraet }) {
+  const { t } = useTranslation("system");
+  const queryClient = useQueryClient();
+  const fehlerText = useFehlerText();
+  const [frage, setFrage] = useState<"umbenennen" | "sperren" | "loeschen" | null>(null);
+  const [name, setName] = useState(geraet.name);
+
+  const aendern = useGeraetAendern(
+    geraet,
+    () => setFrage(null),
+    () => frage !== null,
+  );
   const loeschen = useMutation({
     mutationFn: () => apiSenden("DELETE", `/devices/${encodeURIComponent(geraet.id)}`),
     onSuccess: () => {
@@ -140,8 +260,6 @@ function GeraetZeile({ geraet, rollen }: { geraet: Geraet; rollen: Rolle[] | und
     },
   });
 
-  const rolleBekannt =
-    !geraet.default_role_id || rollen?.some((r) => r.id === geraet.default_role_id);
   const oeffnen = (art: NonNullable<typeof frage>) => {
     aendern.reset();
     loeschen.reset();
@@ -155,48 +273,7 @@ function GeraetZeile({ geraet, rollen }: { geraet: Geraet; rollen: Rolle[] | und
   };
 
   return (
-    <li>
-      <span className={s.eintrag}>
-        <strong>
-          {geraet.name}
-          {"  "}
-          <span className={s.marken}>
-            {geraet.is_current && <Chip ton="info">{t("geraete.dieses")}</Chip>}
-            {geraet.blocked && <Chip ton="krit">{t("geraete.gesperrt")}</Chip>}
-          </span>
-        </strong>
-        <span>
-          <span className="num">
-            {t("geraete.gekoppelt_am", { zeit: formatZeitpunkt(geraet.paired_at, sprache) })}
-          </span>
-          {" · "}
-          <span className="num">
-            {geraet.last_seen_at
-              ? t("geraete.zuletzt", { zeit: formatWann(geraet.last_seen_at, new Date(), sprache) })
-              : t("geraete.nie")}
-          </span>
-        </span>
-      </span>
-      <Select
-        className={s.auswahl}
-        size="md"
-        label={t("geraete.rolle")}
-        data={rollenAuswahl(
-          rollen,
-          t("geraete.rolle_keine"),
-          t("geraete.rolle_nur_mit_pin"),
-          geraet.default_role_id,
-        )}
-        value={geraet.default_role_id ?? OHNE_ROLLE}
-        placeholder={rolleBekannt ? undefined : t("geraete.rolle_unbekannt")}
-        error={frage ? undefined : rollenFeldFehler(aendern.error)}
-        disabled={!rollen || aendern.isPending}
-        allowDeselect={false}
-        onChange={(wert) => {
-          if (wert === null) return;
-          aendern.mutate({ default_role_id: wert === OHNE_ROLLE ? null : wert });
-        }}
-      />
+    <>
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>
           <ActionIcon
@@ -293,7 +370,7 @@ function GeraetZeile({ geraet, rollen }: { geraet: Geraet; rollen: Rolle[] | und
         onSchliessen={() => setFrage(null)}
         onBestaetigen={() => loeschen.mutate()}
       />
-    </li>
+    </>
   );
 }
 

@@ -125,3 +125,30 @@ describe("Geräte: Standardrolle ohne Verwaltungsrechte (QA G-10)", () => {
     expect(screen.getAllByText(/enthält Verwaltungsrechte/)).toHaveLength(1);
   });
 });
+
+describe("Geräte: Liste", () => {
+  it("sortiert nach Name und kehrt die Reihenfolge per Spaltenkopf um", async () => {
+    apiAttrappe({
+      "/health": HEALTH,
+      "/auth/status": status,
+      "/devices": [GERAET, { ...GERAET, id: "g3", name: "Anmeldung Tablet" }],
+      "/roles": ROLLEN,
+    });
+    const nutzer = userEvent.setup();
+    renderApp("/system/geraete");
+
+    const tabelle = await screen.findByRole("table", { name: "Geräte" });
+    const namen = () =>
+      within(tabelle)
+        .getAllByRole("row")
+        .slice(1)
+        .map((zeile) => within(zeile).getAllByRole("cell")[0]?.textContent);
+    expect(namen()).toEqual(["Anmeldung Tablet", "Bildschirm Halle"]);
+    await nutzer.click(within(tabelle).getByRole("button", { name: "Name" }));
+    expect(namen()).toEqual(["Bildschirm Halle", "Anmeldung Tablet"]);
+    expect(within(tabelle).getByRole("columnheader", { name: "Name" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
+  });
+});

@@ -306,10 +306,12 @@
   border-bottom: 0;
 }
 
+/* Name mit Kennzeichen (dieses Gerät, gesperrt) in einer Listenzeile */
 .eintrag {
-  flex: 1 1 220px;
-  display: grid;
-  gap: 2px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
   min-width: 0;
 }
 
@@ -317,11 +319,6 @@
   font-weight: 600;
   font-size: 15px;
   overflow-wrap: anywhere;
-}
-
-.eintrag > span {
-  font-size: 13px;
-  color: var(--sh-text-gedaempft);
 }
 
 .marken {
@@ -333,10 +330,8 @@
 
 /* Breit genug für „Niemand – PIN nötig“ und längere Rollennamen */
 .auswahl {
-  flex: 0 1 280px;
   width: 280px;
   max-width: 100%;
-  min-width: 0;
 }
 
 /* ---------- Ersteinrichtung der Sicherung ---------- */
@@ -434,39 +429,6 @@
 }
 
 /* ---------- Verlauf der Sicherungen ---------- */
-.laufZeile {
-  display: grid;
-  grid-template-columns: 150px 190px minmax(0, 1fr) auto;
-  grid-template-areas: "zeit marken stand aktionen";
-  align-items: center;
-  gap: 6px 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--sh-linie);
-  font-size: 14px;
-}
-
-.laufZeile:last-child {
-  border-bottom: 0;
-}
-
-.laufZeit {
-  grid-area: zeit;
-}
-
-.laufMarken {
-  grid-area: marken;
-}
-
-.laufStand {
-  grid-area: stand;
-  min-width: 0;
-}
-
-.laufAktionen {
-  grid-area: aktionen;
-  justify-content: flex-end;
-}
-
 .laufFehler {
   color: var(--sh-krit);
   font-size: 13px;
@@ -494,35 +456,8 @@
 }
 
 @media (max-width: 760px) {
-  .laufZeile {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "zeit marken"
-      "stand stand"
-      "aktionen aktionen";
-  }
-
-  .laufAktionen {
-    justify-content: flex-start;
-  }
-
-  .laufAktionen:empty {
-    display: none;
-  }
-
   .zeilen dd {
     text-align: left;
-  }
-}
-
-@media (max-width: 420px) {
-  .laufZeile {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "zeit"
-      "marken"
-      "stand"
-      "aktionen";
   }
 }
 
@@ -743,37 +678,9 @@
 }
 
 /* ---------- Protokoll ---------- */
-.protokoll {
-  display: grid;
-}
-
-.protokollZeile {
-  display: grid;
-  grid-template-columns: 150px minmax(140px, 1fr) minmax(120px, 1fr) minmax(0, 2fr);
-  gap: 4px 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--sh-linie);
-  font-size: 14px;
-  align-items: baseline;
-}
-
-/* Lange Wörter dürfen die Spalten nicht sprengen (sonst waagrechter Scroll auf dem Handy). */
-.protokollZeile > * {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.protokollKopf {
-  font: 600 var(--sh-fz-label) / 1.2 var(--sh-font-text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--sh-text-gedaempft);
-}
-
 .details {
   font-size: 13px;
   color: var(--sh-text-gedaempft);
-  overflow-wrap: anywhere;
 }
 
 .seitenwahl {
@@ -782,14 +689,4 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-}
-
-@media (max-width: 900px) {
-  .protokollZeile {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .protokollKopf {
-    display: none;
-  }
 }

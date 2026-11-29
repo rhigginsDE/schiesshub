@@ -14,6 +14,7 @@ import {
 import type { Disziplin, Gruppe, Verband } from "../../api/typen";
 import { useModule } from "../../app/modul";
 import { Chip } from "../../components/Chip";
+import { DatenListe, type Spalte } from "../../components/DatenListe";
 import { Fehlerzustand, Leerzustand } from "../../components/Zustand";
 import { formatDatum, formatZahl } from "../../lib/format";
 import s from "./katalog.module.css";
@@ -306,6 +307,60 @@ function Disziplinliste({ verband, suche, auswahl, onSucheAendern }: Disziplinli
   const gruppe: Gruppe | undefined = gruppen.data?.find((eintrag) => eintrag.id === suche.gruppe);
   const bereich = suche.gruppe ? (gruppe?.name ?? suche.gruppe) : t("gruppen.alle");
 
+  const spalten: Spalte<Disziplin>[] = [
+    {
+      id: "kennziffer",
+      titel: t("liste.spalte_kennziffer"),
+      zahl: true,
+      sortierWert: (disziplin) => disziplin.kennziffer,
+      inhalt: (disziplin) => <span className={s.kennziffer}>{disziplin.kennziffer}</span>,
+    },
+    {
+      id: "name",
+      titel: t("liste.spalte_name"),
+      haupt: true,
+      sortierWert: (disziplin) => disziplin.name,
+      inhalt: (disziplin) => (
+        <DisziplinLink
+          disziplin={disziplin}
+          verband={verband.id}
+          suche={suche}
+          aktiv={auswahl?.verband === verband.id && auswahl.kennziffer === disziplin.kennziffer}
+        />
+      ),
+    },
+    // In einer gewählten Gruppe ist die Gruppe in jeder Zeile gleich und steht schon in der Überschrift.
+    ...(suche.gruppe
+      ? []
+      : [
+          {
+            id: "gruppe",
+            titel: t("liste.spalte_gruppe"),
+            sortierWert: (disziplin: Disziplin) => disziplin.gruppe_name,
+            inhalt: (disziplin: Disziplin) => disziplin.gruppe_name,
+          },
+        ]),
+    {
+      id: "waffe",
+      titel: t("liste.spalte_waffe"),
+      sortierWert: (disziplin) => disziplin.waffe,
+      inhalt: (disziplin) => disziplin.waffe,
+    },
+    {
+      id: "hinweis",
+      titel: t("liste.spalte_hinweis"),
+      kartenTitel: false,
+      inhalt: (disziplin) =>
+        disziplin.optional ? (
+          <span data-ueber-zeile>
+            <Chip ton="info" title={t("liste.optional_hinweis")}>
+              {t("liste.optional")}
+            </Chip>
+          </span>
+        ) : null,
+    },
+  ];
+
   return (
     <section className={`panel ${s.liste}`} aria-labelledby="katalog-liste">
       <div className="panel-kopf">
@@ -353,56 +408,43 @@ function Disziplinliste({ verband, suche, auswahl, onSucheAendern }: Disziplinli
           )}
         </Leerzustand>
       ) : (
-        <ul className={s.disziplinen} data-laedt={disziplinen.isPlaceholderData || undefined}>
-          {disziplinen.data.map((disziplin) => (
-            <Disziplinzeile
-              key={disziplin.kennziffer}
-              disziplin={disziplin}
-              verband={verband.id}
-              suche={suche}
-              mitGruppe={!suche.gruppe}
-              aktiv={auswahl?.verband === verband.id && auswahl.kennziffer === disziplin.kennziffer}
-            />
-          ))}
-        </ul>
+        <div className={s.disziplinen}>
+          <DatenListe
+            beschriftung={t("liste.beschriftung")}
+            zeilen={disziplinen.data}
+            schluessel={(disziplin) => disziplin.kennziffer}
+            spalten={spalten}
+            sortierung={{ spalte: "kennziffer", richtung: "auf" }}
+            aktivId={auswahl?.verband === verband.id ? auswahl.kennziffer : null}
+            laedt={disziplinen.isPlaceholderData}
+            ganzeZeile
+          />
+        </div>
       )}
     </section>
   );
 }
 
-interface DisziplinzeileProps {
+/** Name als Link zur Detailansicht; über `ganzeZeile` ist die ganze Zeile Klickfläche. */
+function DisziplinLink({ disziplin, verband, suche, aktiv }: DisziplinLinkProps) {
+  return (
+    <Link
+      to={DISZIPLIN_PFAD}
+      params={{ verband, kennziffer: disziplin.kennziffer }}
+      search={suche}
+      className={s.disziplinLink}
+      data-zeilenziel
+      aria-label={`${disziplin.kennziffer} ${disziplin.name}`}
+      aria-current={aktiv ? "true" : undefined}
+    >
+      {disziplin.name}
+    </Link>
+  );
+}
+
+interface DisziplinLinkProps {
   disziplin: Disziplin;
   verband: string;
   suche: KatalogSuche;
-  mitGruppe: boolean;
   aktiv: boolean;
-}
-
-function Disziplinzeile({ disziplin, verband, suche, mitGruppe, aktiv }: DisziplinzeileProps) {
-  const { t } = useTranslation("katalog");
-  return (
-    <li>
-      <Link
-        to={DISZIPLIN_PFAD}
-        params={{ verband, kennziffer: disziplin.kennziffer }}
-        search={suche}
-        className={s.disziplin}
-        aria-current={aktiv ? "true" : undefined}
-      >
-        <span className={`num ${s.kennziffer}`}>{disziplin.kennziffer}</span>
-        <span className={s.disziplinText}>
-          <strong>{disziplin.name}</strong>
-          <span>
-            {mitGruppe ? `${disziplin.gruppe_name} · ${disziplin.waffe}` : disziplin.waffe}
-          </span>
-        </span>
-        {disziplin.optional && (
-          <Chip ton="info" title={t("liste.optional_hinweis")}>
-            {t("liste.optional")}
-          </Chip>
-        )}
-        <ChevronRight className={s.weiter} aria-hidden />
-      </Link>
-    </li>
-  );
 }

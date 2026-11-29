@@ -2,10 +2,11 @@ import { Button, Checkbox, Loader } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CircleCheck, Download, FileDown, FileUp, Upload } from "lucide-react";
-import { type DragEvent, useId, useMemo, useRef, useState } from "react";
+import { type DragEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDarf } from "../../app/berechtigungen";
 import { Chip, type ChipTon } from "../../components/Chip";
+import { DatenListe, LISTE_SUCHE_AB, type Spalte } from "../../components/DatenListe";
 import { Fehlerzustand } from "../../components/Zustand";
 import { formatZahl } from "../../lib/format";
 import {
@@ -16,7 +17,13 @@ import {
   personenImportieren,
   teilnehmerSchluessel,
 } from "./api";
-import { beispielCsv, blobAnbieten, dateiAnbieten, vorschauZeilen } from "./csv";
+import {
+  beispielCsv,
+  blobAnbieten,
+  dateiAnbieten,
+  type VorschauZeile,
+  vorschauZeilen,
+} from "./csv";
 import { ablehnungsgrund } from "./importFehler";
 import { Kopf } from "./Kopf";
 import { TEILNEHMER_PFAD } from "./pfade";
@@ -182,7 +189,10 @@ function Import() {
     void uebernehmen(ereignis.dataTransfer.files[0]);
   };
 
-  const zeilen = useMemo(() => (datei ? vorschauZeilen(datei.text) : new Map()), [datei]);
+  const zeilen = useMemo(
+    () => (datei ? vorschauZeilen(datei.text) : new Map<number, VorschauZeile>()),
+    [datei],
+  );
   const bericht: ImportBericht | undefined = pruefen.data;
 
   if (importieren.isSuccess) {
@@ -294,55 +304,21 @@ function Import() {
             )}
           </div>
 
-          {bericht.rows.length > 0 && (bericht.duplicate > 0 || bericht.error > 0) && (
-            <Checkbox
-              label={t("import.nur_auffaellige")}
-              checked={nurAuffaellige}
-              onChange={(ereignis) => setNurAuffaellige(ereignis.currentTarget.checked)}
-            />
-          )}
-
-          <table className={s.tabelle}>
-            <caption className="nur-screenreader">{t("import.vorschau_titel")}</caption>
-            <thead>
-              <tr className={`${s.tabellenZeile} ${s.tabellenKopf}`}>
-                <th scope="col">{t("import.spalte_zeile")}</th>
-                <th scope="col">{t("import.spalte_person")}</th>
-                <th scope="col">{t("import.spalte_ergebnis")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sichtbareZeilen.map((zeile) => {
-                // Der Server liefert Name und Verein so, wie er sie gelesen hat (auch bei
-                // getrennten Spalten Vorname/Nachname); die eigene Auswertung ist nur Rückfall.
-                const daten = zeilen.get(zeile.line);
-                const name = zeile.name ?? daten?.name;
-                const verein = zeile.club ?? daten?.verein;
-                const meldung =
-                  zeile.message ??
-                  (zeile.status === "duplicate"
-                    ? zeile.person_id
-                      ? t("import.dublette_vorhanden")
-                      : t("import.dublette_datei")
-                    : null);
-                return (
-                  <tr key={zeile.line} className={s.tabellenZeile} data-status={zeile.status}>
-                    <td className={`num ${s.zeileNr}`}>{zahl(zeile.line)}</td>
-                    <td className={s.zeilePerson}>
-                      <strong>{name || "—"}</strong>
-                      {verein && <span className={s.zeileVerein}>{verein}</span>}
-                    </td>
-                    <td className={s.zeileErgebnis}>
-                      <Chip ton={STATUS_TON[zeile.status]}>
-                        {t(`import.status_${zeile.status}`)}
-                      </Chip>
-                      {meldung && <span className={s.zeileMeldung}>{meldung}</span>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <VorschauListe
+            zeilen={sichtbareZeilen}
+            gelesen={zeilen}
+            suche={bericht.rows.length >= LISTE_SUCHE_AB}
+            werkzeuge={
+              bericht.rows.length > 0 && (bericht.duplicate > 0 || bericht.error > 0) ? (
+                <Checkbox
+                  className={s.nurAuffaellige}
+                  label={t("import.nur_auffaellige")}
+                  checked={nurAuffaellige}
+                  onChange={(ereignis) => setNurAuffaellige(ereignis.currentTarget.checked)}
+                />
+              ) : undefined
+            }
+          />
 
           {importieren.isError &&
             (ablehnungsgrund(importieren.error) ? (
@@ -371,6 +347,89 @@ function Import() {
         </>
       )}
     </section>
+  );
+}
+
+/** Ergebnis je Zeile: Probleme zuerst, dann Dubletten, dann neue Personen. */
+const STATUS_FOLGE: Record<ImportZeile["status"], number> = { error: 0, duplicate: 1, new: 2 };
+
+interface VorschauListeProps {
+  zeilen: ImportZeile[];
+  /** Eigene Auswertung der Datei je Zeilennummer (Rückfall für Name und Verein) */
+  gelesen: Map<number, VorschauZeile>;
+  suche: boolean;
+  werkzeuge?: ReactNode;
+}
+
+/** Vorschau des Imports: Ausgangsreihenfolge wie in der Datei, sortierbar nach Zeile, Person, Ergebnis. */
+function VorschauListe({ zeilen, gelesen, suche, werkzeuge }: VorschauListeProps) {
+  const { t, i18n } = useTranslation("teilnehmer");
+  // Der Server liefert Name und Verein so, wie er sie gelesen hat (auch bei getrennten Spalten
+  // Vorname/Nachname); die eigene Auswertung ist nur Rückfall.
+  const name = (zeile: ImportZeile) => zeile.name ?? gelesen.get(zeile.line)?.name;
+  const verein = (zeile: ImportZeile) => zeile.club ?? gelesen.get(zeile.line)?.verein;
+  const meldung = (zeile: ImportZeile) =>
+    zeile.message ??
+    (zeile.status === "duplicate"
+      ? zeile.person_id
+        ? t("import.dublette_vorhanden")
+        : t("import.dublette_datei")
+      : null);
+
+  const spalten: Spalte<ImportZeile>[] = [
+    {
+      id: "zeile",
+      titel: t("import.spalte_zeile"),
+      zahl: true,
+      sortierWert: (zeile) => zeile.line,
+      inhalt: (zeile) => (
+        <span className={s.zeileNr}>{formatZahl(zeile.line, {}, i18n.language)}</span>
+      ),
+    },
+    {
+      id: "person",
+      titel: t("import.spalte_person"),
+      haupt: true,
+      sortierWert: (zeile) => name(zeile),
+      suchText: (zeile) => `${name(zeile) ?? ""} ${verein(zeile) ?? ""}`,
+      inhalt: (zeile) => {
+        const club = verein(zeile);
+        return (
+          <span className={s.zeilePerson}>
+            <strong>{name(zeile) || "—"}</strong>
+            {club && <span className={s.zeileVerein}>{club}</span>}
+          </span>
+        );
+      },
+    },
+    {
+      id: "ergebnis",
+      titel: t("import.spalte_ergebnis"),
+      kartenTitel: false,
+      sortierWert: (zeile) => STATUS_FOLGE[zeile.status],
+      suchText: (zeile) => `${t(`import.status_${zeile.status}`)} ${meldung(zeile) ?? ""}`,
+      inhalt: (zeile) => {
+        const text = meldung(zeile);
+        return (
+          <span className={s.zeileErgebnis}>
+            <Chip ton={STATUS_TON[zeile.status]}>{t(`import.status_${zeile.status}`)}</Chip>
+            {text && <span className={s.zeileMeldung}>{text}</span>}
+          </span>
+        );
+      },
+    },
+  ];
+
+  return (
+    <DatenListe
+      beschriftung={t("import.vorschau_titel")}
+      zeilen={zeilen}
+      schluessel={(zeile) => String(zeile.line)}
+      spalten={spalten}
+      sortierung={{ spalte: "zeile", richtung: "auf" }}
+      suche={suche}
+      werkzeuge={werkzeuge}
+    />
   );
 }
 

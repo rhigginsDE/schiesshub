@@ -130,7 +130,11 @@
     "ohne_platz": "noch ohne Platz im Zeitplan",
     "sperre_aufgerufen": "Steht gerade am Schützenstand – stornieren geht nicht mehr, nur abbrechen am Schießstand.",
     "sperre_geschossen": "Schon geschossen – stornieren geht nicht mehr.",
-    "sperre_abgebrochen": "Abgebrochen – stornieren geht nicht mehr."
+    "sperre_abgebrochen": "Abgebrochen – stornieren geht nicht mehr.",
+    "spalte_kz": "Kennziffer",
+    "spalte_start": "Start",
+    "spalte_status": "Status",
+    "spalte_preis": "Preis"
   },
   "status": {
     "angemeldet": "angemeldet",
@@ -178,7 +182,12 @@
     "leer_text": "Such links den ersten Schützen, wähle die Klasse und buche Starts. Gespeicherte Anmeldungen erscheinen hier.",
     "keine_titel": "Keine Anmeldung gefunden",
     "keine_text": "Andere Schreibweise oder die Startnummer versuchen.",
-    "mal": "×{{count}}"
+    "mal": "×{{count}}",
+    "spalte_nr": "Nr.",
+    "spalte_name": "Name",
+    "spalte_verein": "Verein · Klasse",
+    "spalte_starts": "Starts",
+    "spalte_betrag": "Betrag"
   },
   "anleitung": "Schützen suchen oder neu anlegen, Klasse wählen, Starts buchen – dann den angezeigten Betrag kassieren.",
   "startrecht": {

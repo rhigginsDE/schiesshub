@@ -519,27 +519,17 @@
   }
 }
 
-/* ---------- Zeilenlisten (Stände, Klassen) ---------- */
-.zeilenListe {
-  display: grid;
-}
-
-.zeilenListe > li + li {
-  border-top: 1px solid var(--sh-linie);
-}
-
-.zeile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 0;
-}
-
+/* ---------- Listen (Stände, Klassen, Zusammenfassung; Tabelle: DatenListe) ---------- */
+/* Bearbeiten-Formular in der Unterzeile der DatenListe */
 .zeileOffen {
   display: grid;
   gap: 8px;
-  padding: 12px 0;
+}
+
+.zeilenName {
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .zeileText {
@@ -971,23 +961,6 @@
   overflow-wrap: anywhere;
 }
 
-.zfListe {
-  display: grid;
-}
-
-.zfListe > li + li {
-  border-top: 1px solid var(--sh-linie);
-}
-
-.zfZeile {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 8px 14px;
-  min-height: 56px;
-  padding: 8px 0;
-}
-
 .zfGeld {
   font-size: 14px;
   white-space: nowrap;
@@ -1059,14 +1032,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .zeile {
-    flex-wrap: wrap;
-  }
-
-  .zeile .zeilenAktionen {
-    flex-basis: 100%;
-  }
-
   .wettbewerbZeile {
     grid-template-columns: 40px minmax(0, 1fr);
   }
@@ -1085,14 +1050,6 @@
 
   .vorschlag > button {
     grid-column: 1 / -1;
-  }
-
-  .zfZeile {
-    grid-template-columns: 40px minmax(0, 1fr);
-  }
-
-  .zfZeile > :nth-child(n + 3) {
-    grid-column: 2;
   }
 
   .bereichNav li:not(:has([aria-current="page"])) .navText {

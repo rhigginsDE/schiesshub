@@ -103,7 +103,16 @@
     "mehr": "Weitere Aktionen für {{wer}}",
     "wer": "Startnummer {{nr}} ({{wettbewerb}}, {{versuch}}. Start)",
     "leer_link": "Zur Anmeldung",
-    "keine_link": "Wettbewerbe einrichten"
+    "keine_link": "Wettbewerbe einrichten",
+    "suche": "Startnummer oder Name suchen",
+    "spalte": {
+      "position": "Pos.",
+      "nr": "Nr.",
+      "name": "Name",
+      "verschieben": "Verschieben",
+      "anfang": "An den Anfang",
+      "mehr": "Weitere Aktionen"
+    }
   },
   "zeitplan": {
     "titel": "Durchgänge",
@@ -210,8 +219,7 @@
     "platz_reihenfolge": "Nr. {{nr}} in der Reihenfolge",
     "platz_bahn": "Schützenstand {{bahn}}",
     "platz_offen": "noch nicht eingeteilt",
-    "gruppe_anzahl_one": "{{count}} Start",
-    "gruppe_anzahl_other": "{{count}} Starts"
+    "suche": "Startnummer, Name oder Verein suchen"
   },
   "anleitung": "Rufe die Wartenden an die freien Schützenstände auf – der grüne Knopf holt die Nächsten. Mit den Pfeilen änderst du die Reihenfolge.",
   "rechte": {

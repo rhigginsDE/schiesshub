@@ -363,8 +363,7 @@
   min-width: 0;
 }
 
-.zeile > .startrecht,
-.startZeile > .startrecht {
+.zeile > .startrecht {
   grid-column: 2 / -1;
 }
 
@@ -510,23 +509,6 @@
   border-top: 1px solid var(--sh-linie);
 }
 
-.startListe {
-  display: grid;
-}
-
-.startZeile {
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) auto auto auto;
-  gap: 6px 12px;
-  align-items: center;
-  padding: 8px 0;
-  border-top: 1px solid var(--sh-linie);
-}
-
-.startZeile:first-child {
-  border-top: 0;
-}
-
 .startText {
   display: grid;
   gap: 1px;
@@ -543,10 +525,6 @@
   align-items: center;
   gap: 4px;
   font-size: 13px;
-}
-
-.startPreis {
-  text-align: right;
 }
 
 .stornoKnopf {
@@ -654,51 +632,6 @@
   gap: 8px;
 }
 
-.anmeldungen {
-  display: grid;
-}
-
-.anmeldungZeile {
-  width: 100%;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--sh-radius-s);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.anmeldungZeile:hover {
-  background: var(--sh-flaeche-2);
-}
-
-.anmeldungZeile[aria-current="true"] {
-  background: var(--sh-flaeche-2);
-  box-shadow: inset 3px 0 0 var(--sh-akzent);
-}
-
-.anmeldungText {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.anmeldungText strong {
-  font-weight: 600;
-  overflow-wrap: break-word;
-}
-
-.anmeldungText > span {
-  font-size: 13px;
-}
-
 .startChips {
   display: flex;
   flex-wrap: wrap;
@@ -706,9 +639,28 @@
   margin-top: 2px;
 }
 
-.anmeldungBetrag {
-  font-size: 14px;
-  white-space: nowrap;
+/* Name als Ziel der Zeile; DatenListe (ganzeZeile) spannt ihn über die Zeile. */
+.auswahl {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+
+.listeNummer {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.listeVerein {
+  font-size: 13px;
+  color: var(--sh-text-gedaempft);
 }
 
 /* ---------- Zustände der Zeilen (nach den Grundregeln, wegen der Spezifität) ---------- */
@@ -804,8 +756,7 @@
 
   .platz,
   .zeileFehler,
-  .zeile > .startrecht,
-  .startZeile > .startrecht {
+  .zeile > .startrecht {
     grid-column: 1 / -1;
   }
 
@@ -826,26 +777,6 @@
 
   .tasten {
     display: none;
-  }
-
-  .startZeile {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-  }
-
-  .startStatus {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: start;
-  }
-
-  .startPreis {
-    grid-column: 3;
-    grid-row: 2;
-  }
-
-  .stornoKnopf {
-    grid-column: 3;
-    grid-row: 1;
   }
 
   .bereiche {

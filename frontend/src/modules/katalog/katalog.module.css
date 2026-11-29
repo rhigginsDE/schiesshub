@@ -233,61 +233,22 @@
   display: grid;
 }
 
-.disziplinen[data-laedt] {
-  opacity: 0.55;
-}
-
-.disziplinen li + li {
-  border-top: 1px solid var(--sh-linie);
-}
-
-.disziplin {
-  display: grid;
-  grid-template-columns: 50px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 8px;
-  margin-inline: -8px;
-  border-radius: var(--sh-radius-s);
+.disziplinLink {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--sh-text);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-.disziplin:hover {
-  background: var(--sh-flaeche-2);
-}
-
-.disziplin[aria-current="true"] {
-  background: var(--sh-flaeche-2);
-  box-shadow: inset 3px 0 0 var(--sh-akzent);
+.disziplinen tr:hover .disziplinLink {
+  text-decoration: underline;
 }
 
 .kennziffer {
   font-weight: 700;
   font-size: 14px;
   color: var(--sh-text-weich);
-}
-
-.disziplinText {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.disziplinText strong {
-  font-weight: 600;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.disziplinText span {
-  font-size: var(--sh-fz-klein);
-  color: var(--sh-text-gedaempft);
-  overflow-wrap: anywhere;
-}
-
-.weiter {
-  color: var(--sh-text-gedaempft);
 }
 
 /* ---------- Detail ---------- */
@@ -521,11 +482,6 @@
 }
 
 @media (max-width: 640px) {
-  .disziplin {
-    grid-template-columns: 44px minmax(0, 1fr) auto auto;
-    gap: 8px;
-  }
-
   .teil {
     white-space: normal;
   }

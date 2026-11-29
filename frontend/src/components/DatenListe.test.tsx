@@ -114,4 +114,31 @@ describe("DatenListe", () => {
     );
     expect(namen()).toHaveLength(3);
   });
+
+  it("gruppiert mit Überschrift und Anzahl und sortiert innerhalb der Gruppe", async () => {
+    zeigen({
+      gruppe: (v) =>
+        v.mitglieder >= 10 ? { id: "gross", titel: "Groß" } : { id: "klein", titel: "Klein" },
+    });
+    expect(screen.getByRole("columnheader", { name: /Groß.*2 Einträge/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Klein.*1 Eintrag/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mitglieder" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mitglieder" }));
+    const reihen = screen.getAllByRole("row").map((zeile) => zeile.textContent);
+    expect(reihen.findIndex((r) => r?.startsWith("SG Großbach"))).toBeLessThan(
+      reihen.findIndex((r) => r?.startsWith("SV Musterstadt")),
+    );
+  });
+
+  it("meldet die sichtbare Reihenfolge und lässt sich von außen sortieren", () => {
+    let gemeldet: string[] = [];
+    zeigen({
+      sortierung: { spalte: "mitglieder", richtung: "auf" },
+      onSortierung: () => {},
+      onSichtbar: (zeilen) => {
+        gemeldet = zeilen.map((v) => v.name);
+      },
+    });
+    expect(gemeldet).toEqual(["Schützengilde Ärzen", "SV Musterstadt", "SG Großbach"]);
+  });
 });

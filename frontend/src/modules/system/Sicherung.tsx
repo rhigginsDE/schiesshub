@@ -34,6 +34,7 @@ import { useSicherungsLage, WARNUNG_SCHLUESSEL } from "../../app/sicherungsLage"
 import { Bestaetigung } from "../../components/Bestaetigung";
 import { scrollVerhalten } from "../../components/bewegung";
 import { Chip } from "../../components/Chip";
+import { type Aktion, DatenListe, LISTE_SUCHE_AB, type Spalte } from "../../components/DatenListe";
 import { Dialog } from "../../components/Dialog";
 import { FehlerHinweis, useFehlerText } from "../../components/FehlerHinweis";
 import { zeigeMeldung } from "../../components/Meldungen";
@@ -727,7 +728,98 @@ function LaeufePanel() {
     }
   };
 
+  // Sortieren und Suchen gelten für die gezeigten Einträge (die neuesten zehn oder alle).
   const sichtbar = laeufe.data ? (alle ? laeufe.data : laeufe.data.slice(0, VERLAUF_KURZ)) : [];
+  const art = (lauf: SicherungsLauf) => t(`sicherung.art_${lauf.kind}`);
+  const ziel = (lauf: SicherungsLauf) => t(`sicherung.ziel_${lauf.target}`);
+  const ergebnis = (lauf: SicherungsLauf) =>
+    lauf.ok ? t("sicherung.ok") : (lauf.error ?? t("sicherung.fehler"));
+  const abzug = (lauf: SicherungsLauf) => lauf.kind === "snapshot" && lauf.ok && !!lauf.file_name;
+
+  const spalten: Spalte<SicherungsLauf>[] = [
+    {
+      id: "zeit",
+      titel: t("sicherung.spalte_zeit"),
+      sortierWert: (lauf) => lauf.finished_at,
+      suchText: (lauf) => formatZeitpunkt(lauf.finished_at, sprache),
+      inhalt: (lauf) => <span className="num">{formatZeitpunkt(lauf.finished_at, sprache)}</span>,
+    },
+    {
+      id: "art",
+      titel: t("sicherung.spalte_art"),
+      kartenTitel: false,
+      sortierWert: art,
+      suchText: art,
+      inhalt: (lauf) => <Chip ton="neutral">{art(lauf)}</Chip>,
+    },
+    {
+      id: "ziel",
+      titel: t("sicherung.spalte_ziel"),
+      kartenTitel: false,
+      sortierWert: ziel,
+      suchText: ziel,
+      inhalt: (lauf) => <Chip ton="info">{ziel(lauf)}</Chip>,
+    },
+    {
+      id: "ergebnis",
+      titel: t("sicherung.spalte_ergebnis"),
+      haupt: true,
+      sortierWert: (lauf) => (lauf.ok ? 0 : 1),
+      suchText: ergebnis,
+      inhalt: (lauf) =>
+        lauf.ok ? (
+          <span className={s.gut}>
+            <CircleCheck aria-hidden /> {t("sicherung.ok")}
+          </span>
+        ) : (
+          <span className={s.laufFehler}>
+            <CircleX aria-hidden /> {lauf.error ?? t("sicherung.fehler")}
+          </span>
+        ),
+    },
+    {
+      id: "groesse",
+      titel: t("sicherung.spalte_groesse"),
+      zahl: true,
+      sortierWert: (lauf) => (lauf.ok ? lauf.size_bytes : null),
+      inhalt: (lauf) =>
+        lauf.ok && lauf.size_bytes !== null ? formatGroesse(lauf.size_bytes, sprache) : null,
+    },
+  ];
+
+  const aktionen: Aktion<SicherungsLauf>[] = [
+    {
+      id: "pruefen",
+      titel: t("sicherung.pruefen"),
+      inhalt: (lauf) =>
+        darfVerwalten && abzug(lauf) ? (
+          <Button
+            variant="default"
+            leftSection={<FileCheck aria-hidden />}
+            onClick={() => setPruefling(lauf)}
+          >
+            {t("sicherung.pruefen")}
+          </Button>
+        ) : null,
+    },
+    {
+      id: "herunterladen",
+      titel: t("sicherung.herunterladen"),
+      inhalt: (lauf) =>
+        darfVerwalten && abzug(lauf) && lauf.target === "local" ? (
+          <Button
+            variant="default"
+            leftSection={<Download aria-hidden />}
+            loading={laedtHerunter === lauf.id}
+            disabled={!passwortGesetzt}
+            title={passwortGesetzt ? undefined : t("sicherung.herunterladen_ohne_passwort")}
+            onClick={() => void herunterladen(lauf)}
+          >
+            {t("sicherung.herunterladen")}
+          </Button>
+        ) : null,
+    },
+  ];
 
   return (
     <section className="panel" aria-labelledby="sicherung-laeufe">
@@ -755,64 +847,15 @@ function LaeufePanel() {
         />
       ) : (
         <>
-          <ul>
-            {sichtbar.map((lauf) => {
-              const abzug = lauf.kind === "snapshot" && lauf.ok && lauf.file_name;
-              return (
-                <li key={lauf.id} className={s.laufZeile}>
-                  <span className={`num ${s.laufZeit}`}>
-                    {formatZeitpunkt(lauf.finished_at, sprache)}
-                  </span>
-                  <span className={`${s.marken} ${s.laufMarken}`}>
-                    <Chip ton="neutral">{t(`sicherung.art_${lauf.kind}`)}</Chip>
-                    <Chip ton="info">{t(`sicherung.ziel_${lauf.target}`)}</Chip>
-                  </span>
-                  <span className={s.laufStand}>
-                    {lauf.ok ? (
-                      <span className={s.gut}>
-                        <CircleCheck aria-hidden /> {t("sicherung.ok")}
-                        {lauf.size_bytes !== null && (
-                          <span className="num gedaempft">
-                            {" "}
-                            · {formatGroesse(lauf.size_bytes, sprache)}
-                          </span>
-                        )}
-                      </span>
-                    ) : (
-                      <span className={s.laufFehler}>
-                        <CircleX aria-hidden /> {lauf.error ?? t("sicherung.fehler")}
-                      </span>
-                    )}
-                  </span>
-                  <span className={`${s.aktionen} ${s.laufAktionen}`}>
-                    {darfVerwalten && abzug && (
-                      <Button
-                        variant="default"
-                        leftSection={<FileCheck aria-hidden />}
-                        onClick={() => setPruefling(lauf)}
-                      >
-                        {t("sicherung.pruefen")}
-                      </Button>
-                    )}
-                    {darfVerwalten && abzug && lauf.target === "local" && (
-                      <Button
-                        variant="default"
-                        leftSection={<Download aria-hidden />}
-                        loading={laedtHerunter === lauf.id}
-                        disabled={!passwortGesetzt}
-                        title={
-                          passwortGesetzt ? undefined : t("sicherung.herunterladen_ohne_passwort")
-                        }
-                        onClick={() => void herunterladen(lauf)}
-                      >
-                        {t("sicherung.herunterladen")}
-                      </Button>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <DatenListe
+            beschriftung={t("sicherung.laeufe")}
+            zeilen={sichtbar}
+            schluessel={(lauf) => lauf.id}
+            spalten={spalten}
+            aktionen={aktionen}
+            sortierung={{ spalte: "zeit", richtung: "ab" }}
+            suche={alle && laeufe.data.length >= LISTE_SUCHE_AB}
+          />
           {laeufe.data.length > VERLAUF_KURZ && (
             <div>
               <Button variant="subtle" onClick={() => setAlle((alt) => !alt)}>

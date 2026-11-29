@@ -482,53 +482,12 @@
   align-items: start;
 }
 
-.vereine {
-  display: grid;
-}
-
-.vereinZeile {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  flex-wrap: wrap;
-  padding: 12px 0;
-}
-
-.vereinZeile + .vereinZeile {
-  border-top: 1px solid var(--sh-linie);
-}
-
-.vereinText {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  flex: 1 1 240px;
-}
-
-.vereinText strong {
+.vereinName {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.vereinText > span:not(.kuerzel) {
-  font-size: 13px;
-  color: var(--sh-text-gedaempft);
-}
-
-.kuerzel {
-  font-weight: 600;
-  color: var(--sh-text-weich);
-}
-
-.vereinAktionen {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
 .vereinForm {
-  flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
   gap: 10px;
@@ -651,45 +610,6 @@
   overflow-wrap: anywhere;
 }
 
-.tabelle {
-  display: grid;
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.tabelle thead,
-.tabelle tbody {
-  display: grid;
-}
-
-.tabelle th {
-  font: inherit;
-  text-align: left;
-}
-
-.tabelle td {
-  padding: 0;
-}
-
-.tabellenZeile {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1.2fr) minmax(0, 1.6fr);
-  gap: 6px 16px;
-  align-items: center;
-  padding: 10px 4px;
-  border-top: 1px solid var(--sh-linie);
-  font-size: 14px;
-}
-
-.tabellenKopf {
-  border-top: 0;
-  padding-block: 0 8px;
-  font: 600 var(--sh-fz-label) / 1.2 var(--sh-font-text);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--sh-text-gedaempft);
-}
-
 .zeileNr {
   color: var(--sh-text-gedaempft);
 }
@@ -721,20 +641,6 @@
   font-size: 13px;
   color: var(--sh-text-weich);
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 640px) {
-  .tabellenKopf {
-    display: none;
-  }
-
-  .tabellenZeile {
-    grid-template-columns: 44px minmax(0, 1fr);
-  }
-
-  .zeileErgebnis {
-    grid-column: 2;
-  }
 }
 
 .zeileAktionen {
@@ -806,4 +712,9 @@
 .moeglicheDublette li > span {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Filter neben der Suche der Vorschau: auf Höhe des Eingabefelds */
+.nurAuffaellige {
+  padding-block: 10px;
 }

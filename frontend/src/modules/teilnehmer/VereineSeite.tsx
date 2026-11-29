@@ -1,12 +1,13 @@
-import { Button, CloseButton, Select, Skeleton, TextInput } from "@mantine/core";
+import { Button, Select, Skeleton, TextInput } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, GitMerge, Pencil, Plus, Search, SearchX, Shield, Trash2 } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { Check, GitMerge, Pencil, Plus, Shield, Trash2 } from "lucide-react";
+import { type FormEvent, type KeyboardEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Bestaetigung } from "../../components/Bestaetigung";
+import { type Aktion, DatenListe, LISTE_SUCHE_AB, type Spalte } from "../../components/DatenListe";
 import { Fehlerzustand, Leerzustand } from "../../components/Zustand";
 import { formatZahl } from "../../lib/format";
-import { bereinigen, vergleichsform } from "./anzeigename";
+import { bereinigen } from "./anzeigename";
 import {
   fehlertext,
   teilnehmerSchluessel,
@@ -24,18 +25,9 @@ import s from "./teilnehmer.module.css";
 export function VereineSeite() {
   const { t, i18n } = useTranslation("teilnehmer");
   const vereine = useQuery(vereineAbfrage());
-  const [filter, setFilter] = useState("");
   const [meldung, setMeldung] = useState<string | null>(null);
   const [zusammenfuehren, setZusammenfuehren] = useState<Verein | null>(null);
   const [loeschen, setLoeschen] = useState<Verein | null>(null);
-
-  const suche = vergleichsform(filter);
-  const sichtbar = (vereine.data ?? []).filter(
-    (verein) =>
-      !suche ||
-      vergleichsform(verein.name).includes(suche) ||
-      (verein.short ? vergleichsform(verein.short).includes(suche) : false),
-  );
 
   return (
     <div className={s.seiteFluss}>
@@ -67,22 +59,6 @@ export function VereineSeite() {
               </>
             )}
           </p>
-          {(vereine.data?.length ?? 0) > 5 && (
-            <TextInput
-              type="search"
-              value={filter}
-              onChange={(ereignis) => setFilter(ereignis.currentTarget.value)}
-              placeholder={t("vereine.filter")}
-              aria-label={t("vereine.filter")}
-              leftSection={<Search aria-hidden />}
-              rightSection={
-                filter ? (
-                  <CloseButton aria-label={t("suche.leeren")} onClick={() => setFilter("")} />
-                ) : null
-              }
-            />
-          )}
-
           {vereine.isPending ? (
             <div className={s.skelett} aria-busy="true">
               {[0, 1, 2, 3].map((nr) => (
@@ -97,24 +73,13 @@ export function VereineSeite() {
               titel={t("vereine.leer_titel")}
               text={t("vereine.leer_text")}
             />
-          ) : sichtbar.length === 0 ? (
-            <Leerzustand
-              icon={SearchX}
-              titel={t("vereine.leer_filter_titel")}
-              text={t("vereine.leer_filter_text", { q: filter.trim() })}
-            />
           ) : (
-            <ul className={s.vereine}>
-              {sichtbar.map((verein) => (
-                <VereinZeile
-                  key={verein.id}
-                  verein={verein}
-                  onMeldung={setMeldung}
-                  onZusammenfuehren={() => setZusammenfuehren(verein)}
-                  onLoeschen={() => setLoeschen(verein)}
-                />
-              ))}
-            </ul>
+            <VereinListe
+              vereine={vereine.data}
+              onMeldung={setMeldung}
+              onZusammenfuehren={setZusammenfuehren}
+              onLoeschen={setLoeschen}
+            />
           )}
         </section>
       </div>
@@ -222,18 +187,129 @@ function VereinAnlegen({ onAngelegt }: { onAngelegt: (verein: Verein) => void })
   );
 }
 
-interface VereinZeileProps {
-  verein: Verein;
+interface VereinListeProps {
+  vereine: Verein[];
   onMeldung: (text: string) => void;
-  onZusammenfuehren: () => void;
-  onLoeschen: () => void;
+  onZusammenfuehren: (verein: Verein) => void;
+  onLoeschen: (verein: Verein) => void;
 }
 
-function VereinZeile({ verein, onMeldung, onZusammenfuehren, onLoeschen }: VereinZeileProps) {
+/** Vereine als Liste: sortierbar nach Name, Kürzel und Personen; Bearbeiten klappt darunter auf. */
+function VereinListe({ vereine, onMeldung, onZusammenfuehren, onLoeschen }: VereinListeProps) {
   const { t, i18n } = useTranslation("teilnehmer");
+  const praefix = useId();
+  const [bearbeitet, setBearbeitet] = useState<string | null>(null);
+  const textId = (verein: Verein) => `${praefix}-${verein.id}`;
+
+  const spalten: Spalte<Verein>[] = [
+    {
+      id: "name",
+      titel: t("vereine.name"),
+      haupt: true,
+      sortierWert: (verein) => verein.name,
+      suchText: (verein) => verein.name,
+      inhalt: (verein) => (
+        <strong className={s.vereinName} id={textId(verein)}>
+          {verein.name}
+        </strong>
+      ),
+    },
+    {
+      id: "kuerzel",
+      titel: t("vereine.kuerzel"),
+      sortierWert: (verein) => verein.short,
+      suchText: (verein) => verein.short,
+      inhalt: (verein) => verein.short,
+    },
+    {
+      id: "personen",
+      titel: t("vereine.spalte_personen"),
+      zahl: true,
+      sortierWert: (verein) => verein.person_count,
+      inhalt: (verein) => formatZahl(verein.person_count, {}, i18n.language),
+    },
+  ];
+
+  const aktionen: Aktion<Verein>[] = [
+    {
+      id: "bearbeiten",
+      titel: t("vereine.bearbeiten"),
+      inhalt: (verein) => (
+        <Button
+          variant="default"
+          leftSection={<Pencil aria-hidden />}
+          onClick={() => setBearbeitet(verein.id)}
+          aria-describedby={textId(verein)}
+          aria-expanded={bearbeitet === verein.id}
+        >
+          {t("vereine.bearbeiten")}
+        </Button>
+      ),
+    },
+    {
+      id: "zusammenfuehren",
+      titel: t("vereine.zusammenfuehren"),
+      inhalt: (verein) => (
+        <Button
+          variant="default"
+          leftSection={<GitMerge aria-hidden />}
+          onClick={() => onZusammenfuehren(verein)}
+          aria-describedby={textId(verein)}
+        >
+          {t("vereine.zusammenfuehren")}
+        </Button>
+      ),
+    },
+    {
+      id: "loeschen",
+      titel: t("vereine.loeschen"),
+      inhalt: (verein) => (
+        <Button
+          variant="default"
+          className={s.gefahr}
+          leftSection={<Trash2 aria-hidden />}
+          onClick={() => onLoeschen(verein)}
+          aria-describedby={textId(verein)}
+        >
+          {t("vereine.loeschen")}
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <DatenListe
+      beschriftung={t("vereine.titel")}
+      zeilen={vereine}
+      schluessel={(verein) => verein.id}
+      spalten={spalten}
+      aktionen={aktionen}
+      sortierung={{ spalte: "name", richtung: "auf" }}
+      suche={vereine.length >= LISTE_SUCHE_AB}
+      aktivId={bearbeitet}
+      unterZeile={(verein) =>
+        bearbeitet === verein.id ? (
+          <VereinBearbeiten
+            verein={verein}
+            onMeldung={onMeldung}
+            onSchliessen={() => setBearbeitet(null)}
+          />
+        ) : null
+      }
+    />
+  );
+}
+
+interface VereinBearbeitenProps {
+  verein: Verein;
+  onMeldung: (text: string) => void;
+  onSchliessen: () => void;
+}
+
+/** Formular unter der Zeile: übernimmt beim Öffnen den aktuellen Stand, danach bleibt die Eingabe. */
+function VereinBearbeiten({ verein, onMeldung, onSchliessen }: VereinBearbeitenProps) {
+  const { t } = useTranslation("teilnehmer");
   const queryClient = useQueryClient();
-  const id = useId();
-  const [bearbeiten, setBearbeiten] = useState(false);
   const [name, setName] = useState(verein.name);
   const [kurz, setKurz] = useState(verein.short ?? "");
 
@@ -242,18 +318,10 @@ function VereinZeile({ verein, onMeldung, onZusammenfuehren, onLoeschen }: Verei
       vereinAendern(verein.id, { name: bereinigen(name), short: kurz.trim() || null }),
     onSuccess: (neu) => {
       void queryClient.invalidateQueries({ queryKey: teilnehmerSchluessel.alle });
-      setBearbeiten(false);
+      onSchliessen();
       onMeldung(t("vereine.gespeichert", { name: neu.name }));
     },
   });
-
-  const oeffnen = () => {
-    // Beim Öffnen den aktuellen Stand übernehmen; während der Bearbeitung bleibt die Eingabe stehen.
-    setName(verein.name);
-    setKurz(verein.short ?? "");
-    speichern.reset();
-    setBearbeiten(true);
-  };
 
   const absenden = (ereignis: FormEvent) => {
     ereignis.preventDefault();
@@ -261,98 +329,45 @@ function VereinZeile({ verein, onMeldung, onZusammenfuehren, onLoeschen }: Verei
     speichern.mutate();
   };
 
-  const personen = t("vereine.personen", {
-    count: verein.person_count,
-    anzahl: formatZahl(verein.person_count, {}, i18n.language),
-  });
-
-  if (bearbeiten) {
-    return (
-      <li className={s.vereinZeile} data-bearbeiten>
-        <form className={s.vereinForm} onSubmit={absenden} noValidate>
-          <TextInput
-            label={t("vereine.name")}
-            value={name}
-            onChange={(ereignis) => setName(ereignis.currentTarget.value)}
-            error={
-              !bereinigen(name)
-                ? t("formular.name_fehlt")
-                : speichern.isError
-                  ? (fehlertext(speichern.error) ?? t("fehler.titel"))
-                  : undefined
-            }
-            maxLength={200}
-            autoFocus
-            autoComplete="off"
-            onKeyDown={(ereignis) => {
-              if (ereignis.key === "Escape") setBearbeiten(false);
-            }}
-          />
-          <TextInput
-            label={t("vereine.kuerzel")}
-            value={kurz}
-            onChange={(ereignis) => setKurz(ereignis.currentTarget.value)}
-            maxLength={40}
-            autoComplete="off"
-            onKeyDown={(ereignis) => {
-              if (ereignis.key === "Escape") setBearbeiten(false);
-            }}
-          />
-          <div className={s.vereinFormAktionen}>
-            <Button type="submit" variant="default" loading={speichern.isPending}>
-              {t("vereine.speichern")}
-            </Button>
-            <Button variant="subtle" color="gray" onClick={() => setBearbeiten(false)}>
-              {t("vereine.abbrechen")}
-            </Button>
-          </div>
-        </form>
-      </li>
-    );
-  }
+  const beiEscape = (ereignis: KeyboardEvent) => {
+    if (ereignis.key === "Escape") onSchliessen();
+  };
 
   return (
-    <li className={s.vereinZeile}>
-      <div className={s.vereinText} id={id}>
-        <strong>{verein.name}</strong>
-        <span>
-          {verein.short && (
-            <>
-              <span className={s.kuerzel}>{verein.short}</span>
-              {" · "}
-            </>
-          )}
-          <span className="num">{personen}</span>
-        </span>
-      </div>
-      <div className={s.vereinAktionen}>
-        <Button
-          variant="default"
-          leftSection={<Pencil aria-hidden />}
-          onClick={oeffnen}
-          aria-describedby={id}
-        >
-          {t("vereine.bearbeiten")}
+    <form className={s.vereinForm} onSubmit={absenden} noValidate>
+      <TextInput
+        label={t("vereine.name")}
+        value={name}
+        onChange={(ereignis) => setName(ereignis.currentTarget.value)}
+        error={
+          !bereinigen(name)
+            ? t("formular.name_fehlt")
+            : speichern.isError
+              ? (fehlertext(speichern.error) ?? t("fehler.titel"))
+              : undefined
+        }
+        maxLength={200}
+        autoFocus
+        autoComplete="off"
+        onKeyDown={beiEscape}
+      />
+      <TextInput
+        label={t("vereine.kuerzel")}
+        value={kurz}
+        onChange={(ereignis) => setKurz(ereignis.currentTarget.value)}
+        maxLength={40}
+        autoComplete="off"
+        onKeyDown={beiEscape}
+      />
+      <div className={s.vereinFormAktionen}>
+        <Button type="submit" variant="default" loading={speichern.isPending}>
+          {t("vereine.speichern")}
         </Button>
-        <Button
-          variant="default"
-          leftSection={<GitMerge aria-hidden />}
-          onClick={onZusammenfuehren}
-          aria-describedby={id}
-        >
-          {t("vereine.zusammenfuehren")}
-        </Button>
-        <Button
-          variant="default"
-          className={s.gefahr}
-          leftSection={<Trash2 aria-hidden />}
-          onClick={onLoeschen}
-          aria-describedby={id}
-        >
-          {t("vereine.loeschen")}
+        <Button variant="subtle" color="gray" onClick={onSchliessen}>
+          {t("vereine.abbrechen")}
         </Button>
       </div>
-    </li>
+    </form>
   );
 }
 

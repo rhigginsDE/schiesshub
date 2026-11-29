@@ -1,11 +1,17 @@
 import { ActionIcon, Button, Select, TextInput } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { Download, Merge, Pencil, Plus, Trash2, Users } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { klassenAbfrage, verbaendeAbfrage } from "../../../api/abfragen";
 import type { Klasse } from "../../../api/typen";
 import { Bestaetigung } from "../../../components/Bestaetigung";
+import {
+  type Aktion,
+  DatenListe,
+  LISTE_SUCHE_AB,
+  type Spalte,
+} from "../../../components/DatenListe";
 import { ReihenfolgeKnoepfe, verschiebe } from "../../../components/Reihenfolge";
 import { Leerzustand } from "../../../components/Zustand";
 import {
@@ -107,21 +113,14 @@ export function Klassen({ turnier, gesperrt }: { turnier: TurnierUebersicht; ges
               {t("klassen.im_turnier", { count: klassen.length })}
             </h3>
           </div>
-          <ul className={s.zeilenListe}>
-            {klassen.map((klasse, index) => (
-              <KlassenZeile
-                key={klasse.id}
-                turnier={turnier}
-                klasse={klasse}
-                index={index}
-                katalog={hilfe.get(klasse.code)}
-                gesperrt={gesperrt || sortieren.isPending}
-                onVerschieben={(richtung) =>
-                  sortieren.mutate(verschiebe(klassen, index, richtung).map((k) => k.id))
-                }
-              />
-            ))}
-          </ul>
+          <KlassenListe
+            turnier={turnier}
+            katalog={hilfe}
+            gesperrt={gesperrt || sortieren.isPending}
+            onVerschieben={(index, richtung) =>
+              sortieren.mutate(verschiebe(klassen, index, richtung).map((k) => k.id))
+            }
+          />
           {sortieren.isError && (
             <p className={s.fehlerText} role="alert">
               {fehlerText(sortieren.error)}
@@ -262,12 +261,15 @@ function KlassenFelder({
   fehler,
   ziele,
   neu,
+  fokus,
 }: {
   werte: KlassenWerte;
   setWerte: (werte: KlassenWerte) => void;
   fehler: Record<string, string>;
   ziele: { value: string; label: string }[];
   neu?: boolean;
+  /** Beim Öffnen gleich ins erste Feld (Bearbeiten in der Unterzeile) */
+  fokus?: boolean;
 }) {
   const { t } = useTranslation("turnier");
   return (
@@ -277,6 +279,7 @@ function KlassenFelder({
           label={t("klassen.name")}
           placeholder={neu ? t("klassen.name_platzhalter") : undefined}
           size="md"
+          autoFocus={fokus}
           value={werte.name}
           error={fehler.name}
           onChange={(e) => setWerte({ ...werte, name: e.currentTarget.value })}
@@ -387,143 +390,278 @@ function KlasseNeu({ turnier, onFertig }: { turnier: TurnierUebersicht; onFertig
   );
 }
 
-interface KlassenZeileProps {
+interface KlassenListeProps {
   turnier: TurnierUebersicht;
-  klasse: TurnierKlasse;
-  index: number;
-  katalog: Klasse | undefined;
+  /** Katalogklassen nach Kennung, für die Altersangabe */
+  katalog: ReadonlyMap<string, Klasse>;
   gesperrt: boolean;
-  onVerschieben: (richtung: -1 | 1) => void;
+  onVerschieben: (index: number, richtung: -1 | 1) => void;
 }
 
-function KlassenZeile({
+/**
+ * Klassen in selbst festgelegter Reihenfolge (DESIGN.md → „Listen“, Ausnahme Reihenfolge): feste
+ * Spalten ohne Sortierknöpfe. Bearbeitet wird in einer Unterzeile über die ganze Breite.
+ */
+function KlassenListe({ turnier, katalog, gesperrt, onVerschieben }: KlassenListeProps) {
+  const { t } = useTranslation("turnier");
+  const klassen = turnier.classes;
+  const [offen, setOffen] = useOffeneZeilen();
+  const ziel = (klasse: TurnierKlasse) => klassen.find((k) => k.id === klasse.merge_into_id);
+  const alter = (klasse: TurnierKlasse) => katalog.get(klasse.code)?.alter_hilfe;
+
+  const spalten: Spalte<TurnierKlasse>[] = [
+    {
+      id: "kurz",
+      titel: t("klassen.spalte_kurz"),
+      kartenTitel: false,
+      suchText: (klasse) => klasse.short,
+      inhalt: (klasse) => <span className={`num ${s.kuerzel}`}>{klasse.short}</span>,
+    },
+    {
+      id: "name",
+      titel: t("klassen.spalte_name"),
+      haupt: true,
+      suchText: (klasse) => klasse.name,
+      inhalt: (klasse) => <strong className={s.zeilenName}>{klasse.name}</strong>,
+    },
+    {
+      id: "alter",
+      titel: t("klassen.spalte_alter"),
+      suchText: alter,
+      inhalt: (klasse) => <span className="gedaempft">{alter(klasse)}</span>,
+    },
+    {
+      id: "zusammen",
+      titel: t("klassen.spalte_zusammen"),
+      suchText: (klasse) => ziel(klasse)?.name,
+      inhalt: (klasse) => {
+        const mit = ziel(klasse);
+        return mit ? (
+          <span className={s.zusammen}>
+            <Merge aria-hidden />
+            {mit.name}
+          </span>
+        ) : null;
+      },
+    },
+  ];
+
+  const aktionen: Aktion<TurnierKlasse>[] = [
+    {
+      id: "reihenfolge",
+      titel: t("aktion.spalte_reihenfolge"),
+      inhalt: (klasse) => {
+        const index = klassen.indexOf(klasse);
+        return (
+          <ReihenfolgeKnoepfe
+            index={index}
+            anzahl={klassen.length}
+            hoch={t("aktion.nach_oben", { name: klasse.name })}
+            runter={t("aktion.nach_unten", { name: klasse.name })}
+            gesperrt={gesperrt}
+            onVerschieben={(richtung) => onVerschieben(index, richtung)}
+          />
+        );
+      },
+    },
+    {
+      id: "bearbeiten",
+      titel: t("aktion.spalte_bearbeiten"),
+      inhalt: (klasse) => (
+        <BearbeitenKnopf
+          name={klasse.name}
+          offen={offen.has(klasse.id)}
+          gesperrt={gesperrt}
+          onOeffnen={() => setOffen(klasse.id, true)}
+        />
+      ),
+    },
+    {
+      id: "loeschen",
+      titel: t("aktion.spalte_loeschen"),
+      inhalt: (klasse) => <KlasseLoeschen turnier={turnier} klasse={klasse} gesperrt={gesperrt} />,
+    },
+  ];
+
+  return (
+    <DatenListe
+      beschriftung={t("bereich.klassen.titel")}
+      zeilen={klassen}
+      schluessel={(klasse) => klasse.id}
+      spalten={spalten}
+      aktionen={aktionen}
+      sortierbar={false}
+      suche={klassen.length >= LISTE_SUCHE_AB}
+      unterZeile={(klasse) =>
+        offen.has(klasse.id) ? (
+          <KlasseBearbeiten
+            turnier={turnier}
+            klasse={klasse}
+            onFertig={() => setOffen(klasse.id, false)}
+          />
+        ) : null
+      }
+    />
+  );
+}
+
+/** Welche Zeilen gerade ihr Bearbeiten-Formular zeigen (mehrere gleichzeitig möglich). */
+export function useOffeneZeilen(): [ReadonlySet<string>, (id: string, an: boolean) => void] {
+  const [offen, setOffen] = useState<ReadonlySet<string>>(() => new Set());
+  const umschalten = useCallback(
+    (id: string, an: boolean) =>
+      setOffen((vorher) => {
+        if (vorher.has(id) === an) return vorher;
+        const neu = new Set(vorher);
+        if (an) neu.add(id);
+        else neu.delete(id);
+        return neu;
+      }),
+    [],
+  );
+  return [offen, umschalten];
+}
+
+/**
+ * Bleistift einer Listenzeile. Öffnet das Formular in der Unterzeile; schließt es sich wieder
+ * (Abbrechen, Übernehmen), kommt der Fokus hierher zurück statt auf den Seitenanfang.
+ */
+export function BearbeitenKnopf({
+  name,
+  offen,
+  gesperrt,
+  onOeffnen,
+}: {
+  name: string;
+  offen: boolean;
+  gesperrt: boolean;
+  onOeffnen: () => void;
+}) {
+  const { t } = useTranslation("turnier");
+  const knopf = useRef<HTMLButtonElement>(null);
+  const warOffen = useRef(offen);
+  useEffect(() => {
+    if (warOffen.current && !offen) knopf.current?.focus();
+    warOffen.current = offen;
+  }, [offen]);
+
+  return (
+    <ActionIcon
+      ref={knopf}
+      variant="subtle"
+      color="gray"
+      size={40}
+      aria-label={t("aktion.bearbeiten", { name })}
+      aria-expanded={offen}
+      title={t("aktion.bearbeiten", { name })}
+      disabled={gesperrt}
+      onClick={onOeffnen}
+    >
+      <Pencil aria-hidden />
+    </ActionIcon>
+  );
+}
+
+function KlasseBearbeiten({
   turnier,
   klasse,
-  index,
-  katalog,
-  gesperrt,
-  onVerschieben,
-}: KlassenZeileProps) {
+  onFertig,
+}: {
+  turnier: TurnierUebersicht;
+  klasse: TurnierKlasse;
+  onFertig: () => void;
+}) {
   const { t } = useTranslation("turnier");
   const aendern = useKlasseAendern(turnier.id);
-  const loeschen = useKlasseLoeschen(turnier.id);
-  const [bearbeiten, setBearbeiten] = useState(false);
-  const [frage, setFrage] = useState(false);
-  const ausKlasse = (): KlassenWerte => ({
+  const [werte, setWerte] = useState<KlassenWerte>(() => ({
     code: klasse.code,
     name: klasse.name,
     short: klasse.short,
     merge_into_id: klasse.merge_into_id,
-  });
-  const [werte, setWerte] = useState<KlassenWerte>(ausKlasse);
-  const ziel = turnier.classes.find((k) => k.id === klasse.merge_into_id);
+  }));
   const fehler = {
     ...(aendern.isError ? feldFehlerFuer(aendern.error, FELDER) : {}),
     ...pruefe(werte, t),
   };
-  const betroffen = turnier.competitions.filter((w) => w.class_ids.includes(klasse.id)).length;
-
-  if (bearbeiten) {
-    return (
-      <li className={s.zeileOffen}>
-        <form
-          className={s.formular}
-          noValidate
-          onSubmit={(ereignis) => {
-            ereignis.preventDefault();
-            if (Object.keys(pruefe(werte, t)).length > 0) return;
-            aendern.mutate(
-              {
-                klasseId: klasse.id,
-                daten: {
-                  code: werte.code.trim() || klasse.code,
-                  name: werte.name.trim(),
-                  short: werte.short.trim(),
-                  merge_into_id: werte.merge_into_id,
-                },
-              },
-              { onSuccess: () => setBearbeiten(false) },
-            );
-          }}
-        >
-          <KlassenFelder
-            werte={werte}
-            setWerte={setWerte}
-            fehler={fehler}
-            ziele={turnier.classes
-              .filter((k) => k.id !== klasse.id)
-              .map((k) => ({ value: k.id, label: `${k.name} (${k.short})` }))}
-          />
-          {fehler[""] && (
-            <p className={s.fehlerText} role="alert">
-              {fehler[""]}
-            </p>
-          )}
-          <div className={s.knopfReihe}>
-            <Button variant="default" size="md" onClick={() => setBearbeiten(false)}>
-              {t("aktion.abbrechen")}
-            </Button>
-            <Button type="submit" variant="default" size="md" loading={aendern.isPending}>
-              {t("aktion.uebernehmen")}
-            </Button>
-          </div>
-        </form>
-      </li>
-    );
-  }
 
   return (
-    <li className={s.zeile}>
-      <span className={`num ${s.kuerzel}`}>{klasse.short}</span>
-      <span className={s.zeileText}>
-        <strong>{klasse.name}</strong>
-        {katalog?.alter_hilfe && <span className="gedaempft">{katalog.alter_hilfe}</span>}
-        {ziel && (
-          <span className={s.zusammen}>
-            <Merge aria-hidden />
-            {t("klassen.zusammen_in", { name: ziel.name })}
-          </span>
-        )}
-      </span>
-      <span className={s.zeilenAktionen}>
-        <ReihenfolgeKnoepfe
-          index={index}
-          anzahl={turnier.classes.length}
-          hoch={t("aktion.nach_oben", { name: klasse.name })}
-          runter={t("aktion.nach_unten", { name: klasse.name })}
-          gesperrt={gesperrt}
-          onVerschieben={onVerschieben}
-        />
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          size={40}
-          aria-label={t("aktion.bearbeiten", { name: klasse.name })}
-          title={t("aktion.bearbeiten", { name: klasse.name })}
-          disabled={gesperrt}
-          onClick={() => {
-            setWerte(ausKlasse());
-            aendern.reset();
-            setBearbeiten(true);
-          }}
-        >
-          <Pencil aria-hidden />
-        </ActionIcon>
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          size={40}
-          aria-label={t("aktion.loeschen", { name: klasse.name })}
-          title={t("aktion.loeschen", { name: klasse.name })}
-          disabled={gesperrt}
-          onClick={() => {
-            loeschen.reset();
-            setFrage(true);
-          }}
-        >
-          <Trash2 aria-hidden />
-        </ActionIcon>
-      </span>
+    <form
+      className={s.formular}
+      aria-label={t("aktion.bearbeiten", { name: klasse.name })}
+      noValidate
+      onSubmit={(ereignis) => {
+        ereignis.preventDefault();
+        if (Object.keys(pruefe(werte, t)).length > 0) return;
+        aendern.mutate(
+          {
+            klasseId: klasse.id,
+            daten: {
+              code: werte.code.trim() || klasse.code,
+              name: werte.name.trim(),
+              short: werte.short.trim(),
+              merge_into_id: werte.merge_into_id,
+            },
+          },
+          { onSuccess: onFertig },
+        );
+      }}
+    >
+      <KlassenFelder
+        fokus
+        werte={werte}
+        setWerte={setWerte}
+        fehler={fehler}
+        ziele={turnier.classes
+          .filter((k) => k.id !== klasse.id)
+          .map((k) => ({ value: k.id, label: `${k.name} (${k.short})` }))}
+      />
+      {fehler[""] && (
+        <p className={s.fehlerText} role="alert">
+          {fehler[""]}
+        </p>
+      )}
+      <div className={s.knopfReihe}>
+        <Button variant="default" size="md" onClick={onFertig}>
+          {t("aktion.abbrechen")}
+        </Button>
+        <Button type="submit" variant="default" size="md" loading={aendern.isPending}>
+          {t("aktion.uebernehmen")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function KlasseLoeschen({
+  turnier,
+  klasse,
+  gesperrt,
+}: {
+  turnier: TurnierUebersicht;
+  klasse: TurnierKlasse;
+  gesperrt: boolean;
+}) {
+  const { t } = useTranslation("turnier");
+  const loeschen = useKlasseLoeschen(turnier.id);
+  const [frage, setFrage] = useState(false);
+  const betroffen = turnier.competitions.filter((w) => w.class_ids.includes(klasse.id)).length;
+
+  return (
+    <>
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        size={40}
+        aria-label={t("aktion.loeschen", { name: klasse.name })}
+        title={t("aktion.loeschen", { name: klasse.name })}
+        disabled={gesperrt}
+        onClick={() => {
+          loeschen.reset();
+          setFrage(true);
+        }}
+      >
+        <Trash2 aria-hidden />
+      </ActionIcon>
       <Bestaetigung
         offen={frage}
         titel={t("klassen.loeschen_titel", { name: klasse.name })}
@@ -542,6 +680,6 @@ function KlassenZeile({
         onSchliessen={() => setFrage(false)}
         onBestaetigen={() => loeschen.mutate(klasse.id, { onSuccess: () => setFrage(false) })}
       />
-    </li>
+    </>
   );
 }
