@@ -192,13 +192,17 @@
 }
 
 /* ---------- Szenen ---------- */
+/* minmax(0, 1fr): Rasterspalten werden sonst nicht schmaler als ihr Inhalt (horizontaler Scroll
+   auf dem Handy). */
 .szenen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
 .szene {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 14px 16px;
 }
