@@ -277,6 +277,27 @@
     border-top: 1px solid var(--sh-linie);
   }
 
+  /* Markierung und Hover als ganze Karte, nicht je Zelle (sonst Lücken zwischen den Zellen) */
+  .tabelle .zeile {
+    margin-inline: -8px;
+    padding-inline: 8px;
+  }
+
+  .tabelle .aktiv,
+  .tabelle .ganzeZeile:hover {
+    border-radius: var(--sh-radius-m);
+    background: var(--sh-akzent-flaeche);
+  }
+
+  .tabelle .ganzeZeile:hover:not(.aktiv) {
+    background: var(--sh-flaeche-2);
+  }
+
+  .tabelle .aktiv td,
+  .tabelle .ganzeZeile:hover td {
+    background: none;
+  }
+
   .zeile td,
   .zeile td.aktion,
   .zeile td.umbruch,
@@ -322,6 +343,15 @@
   /* Knöpfe in eine eigene Reihe unter den Angaben (Umbruch über ein leeres Element) */
   .zeile td.aktion {
     order: 1;
+  }
+
+  /* Nur Name und Knöpfe (keine weiteren Angaben): alles bleibt in einer Reihe. */
+  .zeile:not(:has(td:not(.haupt, .aktion)))::after {
+    display: none;
+  }
+
+  .zeile:not(:has(td:not(.haupt, .aktion))) td.haupt {
+    flex: 1 1 0;
   }
 
   .zeile::after {

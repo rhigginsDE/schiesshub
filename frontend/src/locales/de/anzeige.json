@@ -141,7 +141,9 @@
     "loeschen_text_geraet": "Die Anzeige und ihre Szenen werden gelöscht. Der zugewiesene Bildschirm zeigt danach den Hinweis, dass er keiner Anzeige zugewiesen ist.",
     "loeschen_konflikt": "Die Anzeige lässt sich gerade nicht löschen. {{grund}}",
     "loeschen_fehler": "Löschen hat nicht geklappt. Bitte erneut versuchen.",
-    "geloescht": "„{{name}}“ gelöscht"
+    "geloescht": "„{{name}}“ gelöscht",
+    "spalte_name": "Anzeige",
+    "spalte_aktionen": "Weitere Aktionen"
   },
   "leer": {
     "titel": "Noch keine Anzeige",

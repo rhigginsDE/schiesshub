@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiFehler, serverMeldung } from "../../../api/client";
 import { Bestaetigung } from "../../../components/Bestaetigung";
+import { DatenListe, LISTE_SUCHE_AB } from "../../../components/DatenListe";
 import { Dialog } from "../../../components/Dialog";
 import { FehlerHinweis, useFehlerText } from "../../../components/FehlerHinweis";
 import { zeigeMeldung } from "../../../components/Meldungen";
@@ -67,28 +68,52 @@ export function AnzeigeListe({ anzeigen, aktivId, turniere, onWahl }: AnzeigeLis
           {t("liste.neu")}
         </Button>
       </div>
-      <ul className={s.eintraege}>
-        {anzeigen.map((anzeige, index) => (
-          <li
-            key={anzeige.id}
-            className={s.eintrag}
-            aria-current={anzeige.id === aktivId ? "true" : undefined}
-          >
-            <button type="button" className={s.eintragKnopf} onClick={() => onWahl(anzeige.id)}>
-              <strong>{anzeige.name}</strong>
-              <span>{unterzeile(anzeige)}</span>
-            </button>
-            <span className={s.eintragAktionen}>
-              <EintragMenue
-                anzeige={anzeige}
-                kannHoch={index > 0 && !ordnen.isPending}
-                kannRunter={index < anzeigen.length - 1 && !ordnen.isPending}
-                onVerschieben={(richtung) => ordnen.mutate(verschiebe(anzeigen, index, richtung))}
-              />
-            </span>
-          </li>
-        ))}
-      </ul>
+      <DatenListe
+        beschriftung={t("liste.titel")}
+        zeilen={anzeigen}
+        schluessel={(anzeige) => anzeige.id}
+        sortierbar={false}
+        kopfzeile={false}
+        ganzeZeile
+        aktivId={aktivId}
+        suche={anzeigen.length >= LISTE_SUCHE_AB}
+        spalten={[
+          {
+            id: "name",
+            titel: t("liste.spalte_name"),
+            haupt: true,
+            suchText: (anzeige) => `${anzeige.name} ${unterzeile(anzeige)}`,
+            inhalt: (anzeige) => (
+              <button
+                type="button"
+                className={s.eintragKnopf}
+                data-zeilenziel
+                onClick={() => onWahl(anzeige.id)}
+              >
+                <strong>{anzeige.name}</strong>
+                <span>{unterzeile(anzeige)}</span>
+              </button>
+            ),
+          },
+        ]}
+        aktionen={[
+          {
+            id: "menue",
+            titel: t("liste.spalte_aktionen"),
+            inhalt: (anzeige) => {
+              const index = anzeigen.indexOf(anzeige);
+              return (
+                <EintragMenue
+                  anzeige={anzeige}
+                  kannHoch={index > 0 && !ordnen.isPending}
+                  kannRunter={index < anzeigen.length - 1 && !ordnen.isPending}
+                  onVerschieben={(richtung) => ordnen.mutate(verschiebe(anzeigen, index, richtung))}
+                />
+              );
+            },
+          },
+        ]}
+      />
       {ordnen.isError && <FehlerHinweis fehler={ordnen.error} text={fehlerText(ordnen.error)} />}
       {anlegen && (
         <NameDialog

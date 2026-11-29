@@ -106,30 +106,12 @@
   padding: 0 4px;
 }
 
-.eintraege {
-  display: grid;
-  gap: 4px;
-}
-
-.eintrag {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px;
-  border-radius: var(--sh-radius-m);
-}
-
-.eintrag[aria-current="true"] {
-  background: var(--sh-flaeche-2);
-  box-shadow: inset 3px 0 0 var(--sh-akzent);
-}
-
 .eintragKnopf {
   display: grid;
+  width: 100%;
   gap: 2px;
   min-width: 0;
-  min-height: 52px;
-  padding: 8px 10px;
+  padding: 0;
   border: 0;
   border-radius: var(--sh-radius-m);
   background: transparent;
@@ -137,10 +119,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.eintragKnopf:hover {
-  background: var(--sh-flaeche-2);
 }
 
 .eintragKnopf strong {
@@ -152,11 +130,6 @@
 .eintragKnopf span {
   font-size: 13px;
   color: var(--sh-text-gedaempft);
-}
-
-.eintragAktionen {
-  display: inline-flex;
-  align-items: center;
 }
 
 /* ---------- Einstellungen ---------- */
